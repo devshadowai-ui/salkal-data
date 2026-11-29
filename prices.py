@@ -166,7 +166,15 @@ def shufersal_lists():
     stores_xml = get(pages(5)[0]).content
     return stores_xml, pages(2), None
 
-def cerberus_lists(user, pw):
+def cerberus_lists(user, pw, tries=4):
+    # האתר המשותף (אושר עד, טיב טעם...) לפעמים לא עונה רגע — מנסים שוב אחרי הפסקה
+    for k in range(tries):
+        try: return _cerberus_lists(user, pw)
+        except Exception:
+            if k == tries - 1: raise
+            time.sleep(30 * (k + 1))
+
+def _cerberus_lists(user, pw):
     s = requests.Session(); s.headers["User-Agent"] = UA; s.verify = False
     t = _tok(s.get(CERB + "/login", timeout=60).text)
     s.post(CERB + "/login/user", data={"r": "", "username": user, "password": pw, "Submit": "Sign in", "csrftoken": t}, timeout=60)
@@ -360,9 +368,9 @@ def main():
             cg = defaultdict(list)
             for s in got:
                 for g, p in s["g"].items(): cg[g].append(p)
-            chains[chain] = {"stores": len(got), "g": {g: trimmed_mean(v) for g, v in cg.items()}}
+            if got: chains[chain] = {"stores": len(got), "g": {g: trimmed_mean(v) for g, v in cg.items()}}   # רשת בלי סניפים לא נכנסת
             stores_all += got
-            report.append(f"✅ {chain}: {len(got)} סניפים עם מחירים, {len(cg)} מוצרים פשוטים")
+            report.append(f"✅ {chain}: {len(got)} סניפים עם מחירים, {len(cg)} מוצרים פשוטים" if got else f"⚠️ {chain}: לא ירדו קבצים (כנראה חסום מחוץ לישראל)")
         except Exception as e:
             report.append(f"❌ {chain}: {str(e)[:150]}")
         print(report[-1], flush=True)

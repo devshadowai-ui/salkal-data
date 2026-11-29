@@ -109,7 +109,14 @@ CERB_CHAINS = {"רמי לוי": ("RamiLevi", ""), "יוחננוף": ("yohananof"
 def _tok(t):
     m = re.search(r'name="csrftoken"\s+content="([^"]+)"', t); return m.group(1) if m else ""
 
-def cerberus(user, pw):
+def cerberus(user, pw, tries=4):
+    for k in range(tries):                     # האתר לפעמים לא עונה רגע — מנסים שוב
+        try: return _cerberus(user, pw)
+        except Exception:
+            if k == tries - 1: raise
+            time.sleep(30 * (k + 1))
+
+def _cerberus(user, pw):
     s = requests.Session(); s.headers["User-Agent"] = UA; s.verify = False
     t = _tok(s.get(CERB + "/login", timeout=60).text)
     s.post(CERB + "/login/user", data={"r": "", "username": user, "password": pw, "Submit": "Sign in", "csrftoken": t}, timeout=60)
