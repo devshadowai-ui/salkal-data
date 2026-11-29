@@ -1,11 +1,13 @@
-"""רשתות שמפרסמות באתרים אחרים (קרפור/מגה/יינות ביתן, ויקטורי, חצי חינם, סיטי מרקט):
-מורידים בעזרת הכלי הפתוח il-supermarket-scraper לתיקייה dumps/, וקוראים משם כמו כל רשת אחרת.
+"""רשתות נוספות (מעבר לשופרסל ולרשתות שאנחנו מורידים ישירות): מורידים בעזרת הכלי הפתוח
+il-supermarket-scraper לתיקייה dumps/, וקוראים משם כמו כל רשת אחרת. רשת שהאתר שלה חסום
+מחוץ לישראל פשוט לא תוריד קבצים — ההורדה של השאר ממשיכה.
 """
 import glob, os, subprocess, sys, time, traceback
 
 DUMPS = "dumps"
-WANTED = {  # מילת מפתח בשם הסקרייפר/התיקייה -> שם הרשת באפליקציה
+WANTED = {  # רק רשתות גדולות. מילת מפתח בשם הסקרייפר/התיקייה (בלי קווים תחתונים) -> שם הרשת באפליקציה
     "CARREFOUR": "קרפור", "YAYNO": "קרפור", "VICTORY": "ויקטורי", "HAZI": "חצי חינם", "CITYMARKET": "סיטי מרקט",
+    "MAHSANI": "מחסני השוק", "SUPERYUDA": "סופר יודה", "DORALON": "AM:PM", "SUPERPHARM": "סופר-פארם",
 }
 
 def chain_of(name):
@@ -18,7 +20,7 @@ def chain_of(name):
 RUNNER = r'''
 import os, sys, inspect, traceback
 from il_supermarket_scarper import ScraperFactory, ScarpingTask
-keys = ["CARREFOUR", "YAYNO", "VICTORY", "HAZI", "CITYMARKET"]
+keys = ["CARREFOUR", "YAYNO", "VICTORY", "HAZI", "CITYMARKET", "MAHSANI", "SUPERYUDA", "DORALON", "SUPERPHARM"]
 def wanted(n): n = n.upper().replace("_", ""); return any(k in n for k in keys)
 valid = []
 for m in ScraperFactory:
@@ -67,10 +69,12 @@ def download(log=print):
     env.update({"OUTPUT_MODE": "disk", "STORAGE_PATH": os.path.abspath(DUMPS),
                 "ENABLED_FILE_TYPES": "STORE_FILE,PRICE_FULL_FILE", "NUMBER_OF_PROCESSES": "4"})
     try:
-        p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=3600)
+        p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=5400)
         lines = (p.stdout + "\n" + p.stderr).strip().splitlines()
-        for ln in [l for l in lines if l.split(" ")[0] in ("VALID", "TYPES", "PARAMS", "KW", "DONE", "skip")]:
+        for ln in [l for l in lines if l.split(" ")[0] in ("VALID", "KW", "DONE", "skip")]:
             log("  " + ln[:300])
+        errs = [l for l in lines if any(w in l.lower() for w in ("error", "exception", "failed", "refused", "timeout", "403", "blocked"))]
+        for l in errs[:25]: log("  ⚠️ " + l[:220])
         if p.returncode != 0:
             log("  ❌ שגיאה בכלי:"); [log("    " + l[:200]) for l in lines[-12:]]
     except subprocess.TimeoutExpired:
@@ -90,6 +94,12 @@ def download(log=print):
     for top, (s, pf, other) in sorted(counts.items()):
         log(f"  📁 {top} → {chain_of(top) or '?'}: סניפים {s}, מחירים {pf}, אחר {other}")
     if not counts: log("  ⚠️ לא ירדו קבצים בכלל")
+    # יומני הסטטוס של הכלי – מראים למה רשת לא ירדה
+    for path in sorted(glob.glob(os.path.join(DUMPS, "status", "**", "*"), recursive=True)):
+        if not os.path.isfile(path): continue
+        try: txt = open(path, encoding="utf-8", errors="replace").read()
+        except Exception: continue
+        log(f"  🧾 {os.path.basename(path)} ({len(txt)} תווים): " + " ".join(txt.split())[:600])
     log(f"הורדת רשתות נוספות: {time.time() - t0:.0f} שנ׳")
 
 def local_sources():
