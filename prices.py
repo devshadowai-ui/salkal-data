@@ -129,12 +129,25 @@ def auto_brands():
 
 discover()
 _gcache = {}
+# מילים בתחילת השם שאינן המוצר: גודל ("L", "M"; לא "XL" — זה גם מותג משקה אנרגיה) ו"מוצר בפיקוח". לפני ביצים גם כמות ואריזה
+# ("12 ביצים L", "תריסר ביצים", "תבנית 30 ביצים") — במוצרים אחרים מספר בהתחלה = מארז, ולא מערבבים אותו במחיר.
+LEAD_RE = re.compile(r"^ (?:(?:xs|s|m|l|xxl|מוצר בפיקוח|פריט בפיקוח|בפיקוח) )+")
+EGG_LEAD_RE = re.compile(r"^ (?:(?:\d+|יח|יחידות|תריסר|תבנית|קרטון|l|m|xl) )+(?=ביצ(?:ים|י) )")
+def lead_strip(k):
+    for _ in range(3):
+        k2 = EGG_LEAD_RE.sub(" ", LEAD_RE.sub(" ", k))
+        if k2 == k: break
+        k = k2
+    return k if k.strip() else " "
+
 def generic_of(name):
     """("חלב טרי 3% תנובה 1 ליטר") -> ("חלב 3%"?, "חלב") : מוצר פשוט מהמילון + המילה הראשונה"""
     if name in _gcache: return _gcache[name]
-    k = key(tidy(name))
+    k0 = key(tidy(name))
+    k = lead_strip(k0)                          # "12 ביצים L", "תבנית ביצים", "מוצר בפיקוח ביצים" -> "ביצים ..."
     g = match_generic(k)
     if not g:                                   # "מילקה שוקולד חלב" -> "שוקולד חלב"
+        k = k0
         ws = k.split()
         while ws and (ws[0] in BRANDS or ws[0] in PACK_WORDS): ws.pop(0)
         if ws: g = match_generic(" " + " ".join(ws) + " ")
@@ -263,10 +276,23 @@ def token_set():
             if len(w) >= 3 and not re.search(r"\d", w) and w not in dict_words and w not in type_first and w not in UNIT_WORDS and w not in PACK_WORDS: c[w] += 1
     return {w for w, n in c.items() if n >= 2} | set(BRANDS)
 TOKENS = token_set()
+NOT_KIND = {"תפוחי אדמה", "פתיתי טונה", "שיפודי פרגית", "שיפודי אנטריקוט", "שיפודי עוף", "ביצי דג", "ביצי שוקולד", "שימורי מעדן", "פתיתי כוסמת"}
+# צורת סמיכות: "ביצי חופש" הוא סוג של "ביצים", "שקדי מרק" לא — רק כשהשניים באותה מחלקה
+for t in _terms:
+    w = t.split()
+    if len(w) > 1 and len(w[0]) >= 3 and w[0].endswith("י") and t not in NOT_KIND:
+        a = w[0][:-1] + "ים"
+        if a in GDEPT and GDEPT[a] == GDEPT[t] and a not in ANCESTORS[t] and not (set(w[1:]) & DIFF_WORDS):
+            ANCESTORS[t] = [x for x in ANCESTORS[t] if x != w[0]] + [a]   # "ביצים" במקום הקבוצה "ביצי"
 L1 = {g: (sorted(a, key=len)[0] if a else g) for g, a in ANCESTORS.items()}     # הסוג הכללי ביותר: "חלב 3%" -> "חלב"
 TOK_ACC = defaultdict(lambda: defaultdict(lambda: [0.0, 0]))      # רשת -> (מילה, סוג כללי) -> [סכום, מספר סניפים]
 TOK_CNT = Counter()                                              # (מילה, סוג כללי) -> מוצרים
 TOK_LOCK = threading.Lock()
+# ברקודים (סריקת ברקוד באפליקציה): ברקוד -> השם שהרשתות נותנות לו -> כמה פעמים; וגם הסוג הפשוט
+BC_NAMES = defaultdict(Counter)
+BC_TYPE = {}
+BC_LOCK = threading.Lock()
+BC_RE = re.compile(r"^\d{8,14}$")
 
 def store_prices(url, session, chain=None):
     root = parse_xml(get(url, session=session, timeout=240).content)
@@ -281,6 +307,14 @@ def store_prices(url, session, chain=None):
         if JUNK_RE.search(name): continue          # טבק/סיגריות/וייפים ומנויי תחבורה
         g, _ = generic_of(name)
         weighted = is_weighted(it, name)
+        code = ci_text(it, "itemcode").strip()
+        # רק ברקוד אמיתי של מוצר ארוז: לא במשקל, ולא קוד פנימי של הסניף (13 ספרות שמתחיל ב-2)
+        if not weighted and BC_RE.match(code) and not (len(code) == 13 and code[0] == "2"):
+            code = code.lstrip("0")
+            if len(code) >= 7:
+                with BC_LOCK:
+                    BC_NAMES[code][re.sub(r"\s+", " ", name).strip()] += 1
+                    if g: BC_TYPE.setdefault(code, g)
         kn = key(tidy(name)).split()
         bb = bkg if weighted else bunit             # רמה 3: לפי מילה ספציפית + הסוג הכללי ("נוטלה|ממרח")
         for w in [w for w in kn if w in TOKENS][:3]:
@@ -430,6 +464,17 @@ def main():
     with open("prices/tokens.json", "w", encoding="utf-8") as f:
         json.dump({"updated": updated, "tokens": tokens}, f, ensure_ascii=False, separators=(",", ":"))
     report.append(f"🏷️ מוצרים ספציפיים/מותגים (רמה 3): {len(tokens):,}")
+    # ברקודים: prices/bc/NN.json לפי 2 הספרות האחרונות — כל סריקה מורידה קובץ קטן אחד
+    #   { ברקוד בלי אפסים מובילים: [שם המוצר כפי שהרשתות כותבות אותו, סוג פשוט או ""] }
+    os.makedirs("prices/bc", exist_ok=True)
+    for f in os.listdir("prices/bc"): os.remove(os.path.join("prices/bc", f))
+    shards = defaultdict(dict)
+    for code, names in BC_NAMES.items():
+        shards[code[-2:].zfill(2)][code] = [names.most_common(1)[0][0], BC_TYPE.get(code, "")]
+    for k, d in shards.items():
+        with open(f"prices/bc/{k}.json", "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+    report.append(f"🔎 ברקודים במאגר לסריקה: {len(BC_NAMES):,}")
     report.append(f"🔤 שמות חופשיים שמשויכים למוצר פשוט: {len(alias)}")
     if COVERAGE:
         report.append(f"🆕 שמות פשוטים חדשים שנמצאו אוטומטית: {len(AUTO)} (רשימה ב-prices/auto-names.txt)")
