@@ -33,6 +33,70 @@ CITY_CODES = {
     "168": "כפר יונה", "1304": "שוהם", "229": "גני תקווה", "1020": "אור עקיבא", "9200": "בית שאן",
 }
 UNKNOWN_CODES = Counter()
+# All of Israel's towns by code (Central Bureau of Statistics). Fetched once a month, kept in city-codes.json.
+CODES_FILE = "city-codes.json"
+CODES_SRC = ""
+def _clean_town(n):
+    n = re.sub(r"\s+", " ", str(n or "")).strip()
+    n = re.sub(r"\s*-\s*", "-", n)
+    m = re.match(r"^\((.+?)\)\s*(.+)$", n)              # "(שבט) אבו..." → "אבו... (שבט)"
+    if m: n = f"{m.group(2)} ({m.group(1)})"
+    return n
+def load_city_codes():
+    global CODES_SRC
+    got = {}
+    try:
+        d = json.load(open(CODES_FILE, encoding="utf-8"))
+        if time.time() - d.get("t", 0) < 30 * 864e2 and len(d.get("codes", {})) > 500: got = d["codes"]; CODES_SRC = "cache"
+    except Exception: d = {}
+    if not got:
+        try:      # data.gov.il — "רשימת יישובים"
+            r = requests.get("https://data.gov.il/api/3/action/datastore_search",
+                             params={"resource_id": "5c78e9fa-c2e2-4771-93ff-7f400a12f7ba", "limit": 5000}, headers={"User-Agent": UA}, timeout=60)
+            for rec in r.json()["result"]["records"]:
+                code = next((str(v).strip() for k, v in rec.items() if "סמל" in k and "ישוב" in k), "")
+                name = next((v for k, v in rec.items() if k.strip() in ("שם_ישוב", "שם ישוב")), "")
+                if code.strip("0") and name: got[code.lstrip("0")] = _clean_town(name)
+            if len(got) > 500: CODES_SRC = "data.gov.il"
+            else: got = {}
+        except Exception as e: print("city codes (data.gov.il):", str(e)[:100])
+    if not got:
+        try:      # CBS API — the same list
+            for page in range(1, 20):
+                r = requests.get("https://api.cbs.gov.il/dictionary/geo/localities", params={"page": page, "page_size": 250, "format": "json"},
+                                 headers={"User-Agent": UA}, timeout=60).json()
+                items = next((v for v in (r.values() if isinstance(r, dict) else []) if isinstance(v, dict) and "localities" in v), {}).get("localities") \
+                        or (r.get("localities", {}) or {}).get("localities") or []
+                if not items: break
+                for it in items:
+                    if it.get("id") and it.get("name_heb"): got[str(it["id"]).lstrip("0")] = _clean_town(it["name_heb"])
+            if len(got) > 500: CODES_SRC = "api.cbs.gov.il"
+            else: got = {}
+        except Exception as e: print("city codes (cbs):", str(e)[:100])
+    if got and CODES_SRC != "cache":
+        try: json.dump({"t": time.time(), "codes": got}, open(CODES_FILE, "w", encoding="utf-8"), ensure_ascii=False)
+        except Exception: pass
+    if not got and d.get("codes"): got = d["codes"]; CODES_SRC = "cache (old)"
+    for c, n in got.items(): CITY_CODES.setdefault(c, n)       # our own spelling wins ("תל אביב-יפו", "פתח תקווה")
+OWN_TOWNS = set(CITY_CODES.values())
+load_city_codes()
+
+# One spelling per town: "פתח תקוה"/"פתח תקווה", "קרית"/"קריית", "תל אביב"/"תל אביב-יפו"
+def town_key(n):
+    n = re.sub(r"[\s\-'\"״׳.]", "", n or "")
+    return n.replace("קרית", "קריית").replace("וו", "ו").replace("יי", "י")
+TOWN_ALIAS = {"תלאביב": "תל אביב-יפו", 'ת"א': "תל אביב-יפו", "תא": "תל אביב-יפו", "יפו": "תל אביב-יפו", 'ראשל"צ': "ראשון לציון",
+              "ראשלצ": "ראשון לציון", 'ב"ש': "באר שבע", 'פ"ת': "פתח תקווה", "פת": "פתח תקווה", "מודיעין": "מודיעין-מכבים-רעות",
+              "יהוד": "יהוד-מונוסון", "פרדסחנה": "פרדס חנה-כרכור", "כרכור": "פרדס חנה-כרכור", "קדימה": "קדימה-צורן", "יקנעם": "יקנעם עילית",
+              "יוקנעם": "יקנעם עילית", "יוקנעםעילית": "יקנעם עילית", "נוףהגליל": "נוף הגליל", "נצרתעילית": "נוף הגליל"}
+TOWN_CANON = {}
+def canon_town(n):
+    if not n: return n
+    if not TOWN_CANON:
+        for v in CITY_CODES.values(): TOWN_CANON.setdefault(town_key(v), v)
+        for v in OWN_TOWNS: TOWN_CANON[town_key(v)] = v                             # our own spelling first
+        for k, v in TOWN_ALIAS.items(): TOWN_CANON[town_key(k)] = TOWN_CANON.get(town_key(v), v)
+    return TOWN_CANON.get(town_key(n), n)
 def city_name(raw):
     raw = (raw or "").strip()
     if raw.isdigit():
@@ -40,7 +104,8 @@ def city_name(raw):
         if not c and raw.strip("0"): UNKNOWN_CODES[raw.lstrip("0")] += 1
         return c
     raw = re.sub(r"\s+", " ", raw.replace("-", " - ")).replace(" - ", "-").strip()
-    return raw or None
+    return canon_town(raw) or None
+
 
 
 # ---------- מוצר פשוט לכל שם מוצר ----------
@@ -344,31 +409,68 @@ def store_prices(url, session, chain=None):
 
 
 # ---------- מיקום סניפים (פעם אחת לכל כתובת; נשמר ב-geo-cache.json) ----------
+# Only "address, town" is looked up — an address without its town can land on the same street in another town.
+# Not found: tried again after 10 days. A network error / blocked request isn't saved, so it's tried again tomorrow.
 GEO_FILE = "geo-cache.json"
+def clean_addr(a):
+    a = re.sub(r"\bunknown\b", "", a or "", flags=re.I).replace("|", " ")
+    a = re.sub(r"^\s*(רח['׳]?|רחוב)\s+", "", a); a = re.sub(r"^\s*שד['׳]\s*", "שדרות ", a)
+    a = re.sub(r"\s+", " ", a).strip(" ,.-")
+    return "" if re.fullmatch(r"\d*", a) else a
+def short_addr(a):              # "הנשיא 1 צ.פרדסיה" / "19 אריאל שרון" → "הנשיא 1" / "אריאל שרון 19"
+    m = re.match(r"^(\D{2,30}?)\s*(\d+[א-ת]?)(?=\s|,|$)", a)
+    if m: return f"{m.group(1).strip(' ,')} {m.group(2)}"
+    m = re.match(r"^(\d+[א-ת]?)\s+([^\d,|]{2,30})", a)
+    if m: return " ".join(m.group(2).split()[:3]) + " " + m.group(1)
+    return ""
 def geocode_all(stores, budget_sec=1200):
     try: cache = json.load(open(GEO_FILE, encoding="utf-8"))
     except Exception: cache = {}
+    miss = cache.pop("_miss", {}) if isinstance(cache.get("_miss"), dict) else {}
+    today = int(time.time() // 86400)
     sess = requests.Session(); sess.headers["User-Agent"] = "salkal-prices/1.0 (github.com/devshadowai-ui/salkal-data)"
-    t_end = time.time() + budget_sec
+    t_end = time.time() + budget_sec; state = {"err": 0, "asked": 0}
     def look(q):
-        if q in cache: return cache[q]
-        if time.time() > t_end: return None
+        if cache.get(q): return cache[q]
+        if q in cache and q in miss and today - miss[q] < 10: return None       # not found lately
+        if time.time() > t_end or state["err"] >= 5: return None              # out of time / the service refuses us today
         try:
             r = sess.get("https://nominatim.openstreetmap.org/search", params={"q": q, "format": "json", "limit": 1, "countrycodes": "il"}, timeout=30)
-            j = r.json(); cache[q] = [round(float(j[0]["lat"]), 5), round(float(j[0]["lon"]), 5)] if j else None
-        except Exception: cache[q] = None
-        time.sleep(1.1)                       # כללי השימוש של OpenStreetMap: בקשה אחת בשנייה
-        return cache[q]
+            state["asked"] += 1
+            if r.status_code != 200: state["err"] += 1; time.sleep(5); return None
+            j = r.json(); state["err"] = 0
+            cache[q] = [round(float(j[0]["lat"]), 5), round(float(j[0]["lon"]), 5)] if j else None
+            if not j: miss[q] = today
+        except Exception: state["err"] += 1; return None
+        finally: time.sleep(1.1)              # OpenStreetMap's rule: one request a second
+        return cache.get(q)
     for s in stores:
-        addr = re.sub(r"\s+", " ", s["addr"] or "").strip()
-        if addr and s["city"]: ll = look(f"{addr}, {s['city']}")
-        elif addr: ll = look(f"{addr}, {s['name']}, ישראל") or look(f"{addr}, ישראל")
-        else: ll = None
-        if not ll and s["city"]: ll = look(s["city"]); s["approx"] = 1 if ll else 0
+        s.pop("lat", None); s.pop("lon", None); s.pop("approx", None)
+        a, town = clean_addr(s["addr"]), s["city"]
+        ll = None
+        if town:
+            if a: ll = look(f"{a}, {town}")
+            sa = short_addr(a) if a else ""
+            if not ll and sa and sa != a: ll = look(f"{sa}, {town}")
+            if not ll: ll = look(town); s["approx"] = 1 if ll else 0      # at least the town
         if ll: s["lat"], s["lon"] = ll
+    cache["_miss"] = miss
     json.dump(cache, open(GEO_FILE, "w", encoding="utf-8"), ensure_ascii=False)
-    return sum(1 for s in stores if "lat" in s)
+    return sum(1 for s in stores if "lat" in s), sum(1 for s in stores if s.get("approx")), state["asked"]
 
+# A branch's town from its name/address: "יש חסד שדרות" → שדרות, "הנדיב 71 הרצליה" → הרצליה.
+# The name first; in the address only a town at the end (a street can carry a town's name: "אריאל שרון 19").
+def town_in_text(name, addr):
+    towns = sorted({v for v in CITY_CODES.values() if len(town_key(v)) >= 3} | {k for k in TOWN_ALIAS if len(k) >= 3}, key=len, reverse=True)
+    def find(txt, at_end):
+        txt = " " + re.sub(r"[\-,.|()]", " ", txt or "").replace("קרית", "קריית") + " "
+        txt = re.sub(r"\s+", " ", txt)
+        for t in towns:
+            tt = " " + re.sub(r"[\-,.|()]", " ", t).replace("קרית", "קריית") + " "; tt = re.sub(r"\s+", " ", tt)
+            i = txt.rfind(tt)
+            if i >= 0 and (not at_end or i + len(tt) >= len(txt) - 1): return canon_town(t)
+        return None
+    return find(name, False) or find(addr, True)
 
 def main():
     t0 = time.time(); report = []
@@ -412,24 +514,16 @@ def main():
     if len(stores_all) < 50:
         print("מעט מדי סניפים — לא מעדכן"); sys.exit(1)
 
-    located = geocode_all(stores_all)
-    report.append(f"📍 סניפים עם מיקום: {located} מתוך {len(stores_all)}")
-    # סניפים בלי עיר: לפי העיר שמופיעה בשם הסניף, או לפי העיר הקרובה ביותר על המפה
-    known = defaultdict(list)
-    for s in stores_all:
-        if s["city"] and "lat" in s: known[s["city"]].append((s["lat"], s["lon"]))
-    cent = {c: (sum(p[0] for p in v) / len(v), sum(p[1] for p in v) / len(v)) for c, v in known.items()}
-    names = sorted(set(CITY_CODES.values()) | set(cent), key=len, reverse=True)
-    for s in stores_all:
-        if s["city"]: continue
-        txt = f"{s['name']} {s['addr']}"
-        c = next((n for n in names if n.split("-")[0] in txt), None)
-        if not c and "lat" in s and cent:
-            c, d = min(((c, (s["lat"] - p[0]) ** 2 + (s["lon"] - p[1]) ** 2) for c, p in cent.items()), key=lambda x: x[1])
-            if d > 0.15 ** 2: c = None           # רחוק מכל עיר מוכרת (~15 ק"מ)
-        if c: s["city"] = c
+    for s in stores_all:                     # a town from the name / address when the chain didn't give one
+        if not s["city"]: s["city"] = town_in_text(s["name"], clean_addr(s["addr"])) or ""
+        else: s["city"] = canon_town(s["city"])
+    located, approx, asked = geocode_all(stores_all)
+    report.append(f"📍 סניפים עם מיקום: {located} מתוך {len(stores_all)} (מתוכם {approx} לפי מרכז העיר; {asked} חיפושי מיקום הלילה)")
+    report.append(f"🏙️ רשימת יישובים: {len(CITY_CODES)} ({CODES_SRC or 'לא נטענה — רק הרשימה הקבועה'})")
     by_city = defaultdict(list)
     for s in stores_all: by_city[s["city"] or "לא ידוע"].append(s)
+    nocity = [f"{s['chain']}: {s['name']} / {s['addr']}" for s in stores_all if not s["city"]]
+    if nocity: report.append(f"❓ סניפים בלי עיר ({len(nocity)}): " + " ; ".join(nocity[:40]))
     cities = sorted(by_city.items(), key=lambda kv: (kv[0] == "לא ידוע", kv[0]))
     os.makedirs("prices/c", exist_ok=True)
     for f in os.listdir("prices/c"): os.remove(os.path.join("prices/c", f))
