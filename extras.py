@@ -4,7 +4,9 @@ il-supermarket-scraper לתיקייה dumps/, וקוראים משם כמו כל 
 """
 import glob, os, subprocess, sys, time, traceback
 
-DUMPS = "dumps"
+DUMPS = os.environ.get("SALKAL_DUMPS", "dumps")
+IL_DUMPS = "dumps-il"   # files downloaded the same night by the Israeli server (chains blocked outside Israel)
+IL_KEYS = "CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,SUPERPHARM"
 WANTED = {  # רק רשתות גדולות. מילת מפתח בשם הסקרייפר/התיקייה (בלי קווים תחתונים) -> שם הרשת באפליקציה
     "CARREFOUR": "קרפור", "YAYNO": "קרפור", "VICTORY": "ויקטורי", "HAZI": "חצי חינם", "CITYMARKET": "סיטי מרקט",
     "MAHSANI": "מחסני השוק", "SUPERYUDA": "סופר יודה", "DORALON": "AM:PM", "SUPERPHARM": "סופר-פארם",
@@ -20,7 +22,7 @@ def chain_of(name):
 RUNNER = r'''
 import os, sys, inspect, traceback
 from il_supermarket_scarper import ScraperFactory, ScarpingTask
-keys = ["CARREFOUR", "YAYNO", "VICTORY", "HAZI", "CITYMARKET", "MAHSANI", "SUPERYUDA", "DORALON", "SUPERPHARM"]
+keys = [k for k in os.environ.get("SALKAL_KEYS", "CARREFOUR,YAYNO,VICTORY,HAZI,CITYMARKET,MAHSANI,SUPERYUDA,DORALON,SUPERPHARM").split(",") if k]
 def wanted(n): n = n.upper().replace("_", ""); return any(k in n for k in keys)
 valid = []
 for m in ScraperFactory:
@@ -44,7 +46,7 @@ params = inspect.signature(ScarpingTask.__init__).parameters
 print("PARAMS", ",".join(params), flush=True)
 kw = {}
 for k, v in {"enabled_scrapers": valid, "files_types": types, "dump_folder_name": out,
-             "multiprocessing": 4, "suppress_exception": True,
+             "multiprocessing": int(os.environ.get("NUMBER_OF_PROCESSES", "4")), "suppress_exception": True,
              "output_configuration": {"output_mode": "disk", "base_storage_path": out}}.items():
     if k in params and v is not None: kw[k] = v
 print("KW", list(kw), flush=True)
@@ -67,7 +69,7 @@ def download(log=print):
     os.makedirs(DUMPS, exist_ok=True)
     env = dict(os.environ)
     env.update({"OUTPUT_MODE": "disk", "STORAGE_PATH": os.path.abspath(DUMPS),
-                "ENABLED_FILE_TYPES": "STORE_FILE,PRICE_FULL_FILE", "NUMBER_OF_PROCESSES": "4"})
+                "ENABLED_FILE_TYPES": "STORE_FILE,PRICE_FULL_FILE", "NUMBER_OF_PROCESSES": os.environ.get("SALKAL_PROCS", "4")})
     try:
         p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=5400)
         lines = (p.stdout + "\n" + p.stderr).strip().splitlines()
@@ -102,12 +104,40 @@ def download(log=print):
         log(f"  🧾 {os.path.basename(path)} ({len(txt)} תווים): " + " ".join(txt.split())[:600])
     log(f"הורדת רשתות נוספות: {time.time() - t0:.0f} שנ׳")
 
-def local_sources():
-    """[(chain, stores_file_bytes, [price_file_paths])] מתוך dumps/"""
-    by_chain = {}
-    for path in glob.glob(os.path.join(DUMPS, "**", "*"), recursive=True):
+def prune(folder=None, log=print):
+    """Keeps only what prices.py needs: the newest stores file and the newest full price file of each branch.
+    Used on the Israeli server before uploading, so the upload stays small."""
+    import re
+    folder = folder or DUMPS
+    newest, stores, removed = {}, {}, 0
+    for path in glob.glob(os.path.join(folder, "**", "*"), recursive=True):
         if not os.path.isfile(path): continue
-        parts = os.path.relpath(path, DUMPS).split(os.sep)
+        base = os.path.basename(path); low = base.lower(); top = os.path.relpath(path, folder).split(os.sep)[0]
+        toks = re.split(r"[-_.]", base)
+        di = next((i for i, t in enumerate(toks) if t.isdigit() and len(t) >= 8 and t.startswith("20")), None)
+        if low.startswith("pricefull") and di:
+            k, d = (top, toks[di - 1]), "".join(t for t in toks[di:di + 2] if t.isdigit())
+            if k not in newest or d > newest[k][0]:
+                if k in newest: os.remove(newest[k][1]); removed += 1
+                newest[k] = (d, path)
+            else: os.remove(path); removed += 1
+        elif low.startswith("store"):
+            stores.setdefault(top, []).append(path)
+        elif top != "status":
+            os.remove(path); removed += 1
+    for top, ps in stores.items():
+        for p in sorted(ps)[:-2]: os.remove(p); removed += 1
+    log(f"prune: {len(newest)} price files kept, {removed} removed")
+
+def local_sources():
+    """[(chain, stores_file_bytes, [price_file_paths])] מתוך dumps/ וגם dumps-il/ (מהשרת בישראל)"""
+    by_chain = {}
+    paths = []
+    for folder in dict.fromkeys([DUMPS, IL_DUMPS]):
+        paths += [(folder, p) for p in glob.glob(os.path.join(folder, "**", "*"), recursive=True)]
+    for folder, path in paths:
+        if not os.path.isfile(path): continue
+        parts = os.path.relpath(path, folder).split(os.sep)
         chain = chain_of(parts[0]) or next((chain_of(p) for p in parts if chain_of(p)), None)
         if not chain: continue
         base = os.path.basename(path).lower()
