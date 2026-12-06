@@ -1,0 +1,37 @@
+name: רשתות מישראל
+
+# Runs on the small server in Jerusalem (Oracle), so chains that block downloads from abroad
+# (Carrefour, Victory, Hazi Hinam, Mahsanei HaShuk, Super-Pharm) can be downloaded.
+# The files are handed to the nightly catalog update (collect.yml) as an artifact.
+on:
+  schedule:
+    - cron: "41 23 * * *"      # 01:41 Israel time, before the nightly update
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  israel:
+    runs-on: [self-hosted, israel]
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: download chains blocked abroad
+        env:
+          SALKAL_DUMPS: dumps-il
+          SALKAL_KEYS: CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,SUPERPHARM
+          SALKAL_PROCS: "2"
+        run: |
+          rm -rf dumps-il
+          python3 -m venv ~/salkal-venv
+          . ~/salkal-venv/bin/activate
+          pip install -q -U pip requests lxml
+          python -c "import extras; extras.download(); extras.prune()"
+          du -sh dumps-il || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dumps-il
+          path: dumps-il
+          retention-days: 3
+          if-no-files-found: warn
