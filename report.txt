@@ -1,1206 +1,1206 @@
-עודכן: 2026-12-11 18:31 UTC
-מוצרים: 95,568
+עודכן: 2026-12-12 14:34 UTC
+מוצרים: 111,609
 סווגו למחלקה: 89%
 
   skip VICTORY class_names VICTORY not found
   skip MAHSANI_ASHUK class_names MAHSANI_ASHUK not found
   skip CITY_MARKET_GIVATAYIM class_names CITY_MARKET_GIVATAYIM not found
   skip CITY_MARKET_KIRYATONO class_names CITY_MARKET_KIRYATONO not found
-  VALID YAYNO_BITAN_AND_CARREFOUR,CITY_MARKET_KIRYATGAT,CITY_MARKET_SHOPS,DOR_ALON,HAZI_HINAM,MAHSANI_ASHUK_NEW_SOURCE,SUPER_PHARM,SUPER_YUDA,VICTORY_NEW_SOURCE
+  VALID YAYNO_BITAN_AND_CARREFOUR,CITY_MARKET_KIRYATGAT,CITY_MARKET_SHOPS,DOR_ALON,HAZI_HINAM,MAHSANI_ASHUK_NEW_SOURCE,NETIV_HASED,SUPER_YUDA,VICTORY_NEW_SOURCE
   KW ['enabled_scrapers', 'files_types', 'multiprocessing', 'output_configuration']
   DONE
   ⚠️ PARAMS self,enabled_scrapers,files_types,file_name_regex,multiprocessing,min_size,max_size,output_configuration,status_configuration,timeout_in_seconds
-  ⚠️ Logger       2026-12-11 18:14:57,690 DEBUG    [Thread-1 (_run)] logger.py:debug Start persisting file PriceFull7290492000005-001-403-20261211-000511.gz (in-memory)
-  ⚠️ Logger       2026-12-11 18:14:57,690 INFO     [Thread-1 (_run)] logger.py:info Downloading file from FTP server to memory: url.retail.publishedprices.co.il , username: doralon , password: , file: PriceFull7290492000005-0
-  ⚠️ Logger       2026-12-11 18:14:57,775 DEBUG    [Thread-1 (_run)] logger.py:debug Saved http://citymarketkiryatgat.binaprojects.com//Download.aspx?FileNm=Stores7290058266241-000-20261127-020220.GZ to /home/runner/work/salk
-  ⚠️ Logger       2026-12-11 18:15:10,926 DEBUG    [Thread-1 (_run)] logger.py:debug Saved http://www.citymarket-shops.co.il//downloadFile/fb3a9a87-5328-4cda-b72e-df977ec4fe6a to /home/runner/work/salkal-data/salkal-data/dump
-  ⚠️ Logger       2026-12-11 18:15:12,234 INFO     [Thread-1 (_run)] logger.py:info - file /home/runner/work/salkal-data/salkal-data/dumps/CityMarketShops/PriceFull7290000000003-029-202612110040.xml: size 414034691
-  ⚠️ Logger       2026-12-11 18:15:12,314 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
-  ⚠️ Logger       2026-12-11 18:15:12,314 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-11&t=1&f=null, returned with status 403 (timeout=60, measu
-  ⚠️ Logger       2026-12-11 18:15:12,322 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
-  ⚠️ Logger       2026-12-11 18:15:12,322 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-11&t=3&f=null, returned with status 403 (timeout=60, measu
-  ⚠️ Logger       2026-12-11 18:15:12,322 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
-  ⚠️ Logger       2026-12-11 18:15:12,322 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-10&t=1&f=null, returned with status 403 (timeout=60, measu
-  ⚠️ Logger       2026-12-11 18:15:12,328 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
-  ⚠️ Logger       2026-12-11 18:15:12,328 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-10&t=3&f=null, returned with status 403 (timeout=60, measu
-  ⚠️ Logger       2026-12-11 18:15:14,367 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
-  ⚠️ Logger       2026-12-11 18:15:14,367 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-11&t=1&f=null, returned with status 403 (timeout=70, measu
-  ⚠️ Logger       2026-12-11 18:15:14,373 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
-  ⚠️ Logger       2026-12-11 18:15:14,373 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-11&t=3&f=null, returned with status 403 (timeout=70, measu
-  ⚠️ Logger       2026-12-11 18:15:14,376 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
-  ⚠️ Logger       2026-12-11 18:15:14,377 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-10&t=3&f=null, returned with status 403 (timeout=70, measu
-  ⚠️ Logger       2026-12-11 18:15:14,389 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
-  ⚠️ Logger       2026-12-11 18:15:14,389 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-10&t=1&f=null, returned with status 403 (timeout=70, measu
-  ⚠️ Logger       2026-12-11 18:15:15,238 DEBUG    [Thread-1 (_run)] logger.py:debug Saved  to /home/runner/work/salkal-data/salkal-data/dumps/DorAlon/PriceFull7290492000005-001-403-20261211-000511.xml sha256=557f2a6ac83780a0
-  ⚠️ Logger       2026-12-11 18:15:15,239 DEBUG    [Thread-1 (_run)] logger.py:debug Done persisting file PriceFull7290492000005-001-403-20261211-000511.gz
-  ⚠️ Logger       2026-12-11 18:15:18,402 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
-  📁 CityMarketKiryatGat → סיטי מרקט: סניפים 90, מחירים 2205, אחר 0
-  📁 CityMarketShops → סיטי מרקט: סניפים 0, מחירים 33, אחר 0
-  📁 DorAlon → AM:PM: סניפים 3, מחירים 157, אחר 0
+  ⚠️ Logger       2026-12-12 14:07:02,115 DEBUG    [Thread-1 (_run)] logger.py:debug Start persisting file PriceFull7290492000005-001-403-20261212-000503.gz (in-memory)
+  ⚠️ Logger       2026-12-12 14:07:02,115 INFO     [Thread-1 (_run)] logger.py:info Downloading file from FTP server to memory: url.retail.publishedprices.co.il , username: doralon , password: , file: PriceFull7290492000005-0
+  ⚠️ Logger       2026-12-12 14:07:02,859 DEBUG    [Thread-1 (_run)] logger.py:debug Saved http://citymarketkiryatgat.binaprojects.com//Download.aspx?FileNm=Stores7290058266241-000-20261127-020220.GZ to /home/runner/work/salk
+  ⚠️ Logger       2026-12-12 14:07:14,718 DEBUG    [Thread-1 (_run)] logger.py:debug Saved  to /home/runner/work/salkal-data/salkal-data/dumps/DorAlon/PriceFull7290492000005-001-403-20261212-000503.xml sha256=27270ce3a50839c2
+  ⚠️ Logger       2026-12-12 14:07:14,718 DEBUG    [Thread-1 (_run)] logger.py:debug Done persisting file PriceFull7290492000005-001-403-20261212-000503.gz
+  ⚠️ Logger       2026-12-12 14:07:15,591 DEBUG    [Thread-1 (_run)] logger.py:debug Saved  to /home/runner/work/salkal-data/salkal-data/dumps/DorAlon/PriceFull7290492000005-001-503-20261212-001017.xml sha256=9be2dd0471647633
+  ⚠️ Logger       2026-12-12 14:07:15,834 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
+  ⚠️ Logger       2026-12-12 14:07:15,834 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-12&t=1&f=null, returned with status 403 (timeout=60, measu
+  ⚠️ Logger       2026-12-12 14:07:15,835 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
+  ⚠️ Logger       2026-12-12 14:07:15,835 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-12&t=3&f=null, returned with status 403 (timeout=60, measu
+  ⚠️ Logger       2026-12-12 14:07:15,838 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
+  ⚠️ Logger       2026-12-12 14:07:15,838 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-11&t=1&f=null, returned with status 403 (timeout=60, measu
+  ⚠️ Logger       2026-12-12 14:07:15,841 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
+  ⚠️ Logger       2026-12-12 14:07:15,841 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-11&t=3&f=null, returned with status 403 (timeout=60, measu
+  ⚠️ Logger       2026-12-12 14:07:17,873 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
+  ⚠️ Logger       2026-12-12 14:07:17,873 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-11&t=3&f=null, returned with status 403 (timeout=70, measu
+  ⚠️ Logger       2026-12-12 14:07:17,879 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
+  ⚠️ Logger       2026-12-12 14:07:17,879 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-11&t=1&f=null, returned with status 403 (timeout=70, measu
+  ⚠️ Logger       2026-12-12 14:07:17,879 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
+  ⚠️ Logger       2026-12-12 14:07:17,879 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
+  ⚠️ Logger       2026-12-12 14:07:17,879 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-12&t=1&f=null, returned with status 403 (timeout=70, measu
+  ⚠️ Logger       2026-12-12 14:07:17,879 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-12&t=3&f=null, returned with status 403 (timeout=70, measu
+  ⚠️ Logger       2026-12-12 14:07:21,913 DEBUG    [CancellableRequest] logger.py:debug On Session, got status code: 403, body is <!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Conten
+  ⚠️ Logger       2026-12-12 14:07:21,913 WARNING  [CancellableRequest] logger.py:warning ConnectionError: Response for https://shop.hazi-hinam.co.il/Prices?d=2026-12-11&t=3&f=null, returned with status 403 (timeout=80, measu
+  📁 CityMarketKiryatGat → סיטי מרקט: סניפים 91, מחירים 2232, אחר 0
+  📁 CityMarketShops → סיטי מרקט: סניפים 0, מחירים 32, אחר 0
+  📁 DorAlon → AM:PM: סניפים 3, מחירים 156, אחר 0
   📁 SuperYuda → סופר יודה: סניפים 3, מחירים 35, אחר 0
   📁 status → ?: סניפים 0, מחירים 0, אחר 9
-  🧾 citymarketkiryatgat.json (5300454 תווים): { "_metadata": { "last_modified": "2026-12-11T20:28:54.419807+02:00" }, "events": [ { "status": "saw", "system_timestamp": "2026-12-11 20:14:53.248260+02:00", "task_id": "3c014b2e-16ae-402b-9f60-2321c74f2d3f", "file_name": "Stores7290058266241-000-20261211-020325", "link": "http://citymarketkiryatgat.binaprojects.com//Download.aspx?FileNm=Stores7290058266241-000-20261211-020325.GZ", "size": null, "entry_id": "d0894186-20d6-4aaa-8577-96fab4b8b800" }, { "status": "collected", "system_timestamp": "2026-12-11 20:14:53.249415+02:00", "task_id": "3c014b2e-16ae-402b-9f60-2321c74f2d3f", "file_name": "
-  🧾 citymarketshops.json (74782 תווים): { "_metadata": { "last_modified": "2026-12-11T20:15:12.235034+02:00" }, "events": [ { "status": "saw", "system_timestamp": "2026-12-11 20:14:58.173306+02:00", "task_id": "f5df19d0-0a0a-408b-a71a-56404a474ceb", "file_name": "PriceFull7290000000003-001-202612110059.xml.gz", "link": "http://www.citymarket-shops.co.il//downloadFile/a79f7641-0ffe-45ab-a3b2-365d2eb353c3", "size": 1092096.0, "entry_id": "6b97bf87-acdc-4257-a1a5-c643039e24a5" }, { "status": "collected", "system_timestamp": "2026-12-11 20:14:58.173514+02:00", "task_id": "f5df19d0-0a0a-408b-a71a-56404a474ceb", "file_name": "PriceFull729
-  🧾 doralon.json (333948 תווים): { "_metadata": { "last_modified": "2026-12-11T20:18:02.811479+02:00" }, "events": [ { "status": "saw", "system_timestamp": "2026-12-11 20:14:54.570345+02:00", "task_id": "19cfe000-e8e9-4ac8-9d64-6ab88761656d", "file_name": "Stores7290492000005-000-20261209-020000.xml", "link": null, "size": 64034, "entry_id": "fc614a85-5280-4685-b393-e262258402ee" }, { "status": "collected", "system_timestamp": "2026-12-11 20:14:54.571258+02:00", "task_id": "19cfe000-e8e9-4ac8-9d64-6ab88761656d", "file_name": "Stores7290492000005-000-20261209-020000.xml", "link_collected": null, "entry_id": "fc614a85-5280-4685
-  🧾 hazihinam.json (1039 תווים): { "_metadata": { "last_modified": "2026-12-11T20:15:26.474637+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-11 20:15:12.238825+02:00", "task_id": "196375c2-0e10-41d9-9ad8-dfedc6eba24a", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-11 20:15:26.474546+02:00", "task_id": "196375c2-0e10-41d9-9ad8-dfedc6eba24a", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
-  🧾 mahsaniashuknewsource.json (1056 תווים): { "_metadata": { "last_modified": "2026-12-11T20:16:57.145071+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-11 20:15:26.476799+02:00", "task_id": "a6d53070-b11f-4c5a-a717-7e0fd92a25b6", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-11 20:16:57.144964+02:00", "task_id": "a6d53070-b11f-4c5a-a717-7e0fd92a25b6", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
-  🧾 superpharm.json (1040 תווים): { "_metadata": { "last_modified": "2026-12-11T20:17:12.426079+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-11 20:16:57.147244+02:00", "task_id": "b3910d4d-cd58-418e-9eae-1211dd7ce46c", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-11 20:17:12.425984+02:00", "task_id": "b3910d4d-cd58-418e-9eae-1211dd7ce46c", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
-  🧾 superyuda.json (79851 תווים): { "_metadata": { "last_modified": "2026-12-11T20:18:01.459853+02:00" }, "events": [ { "status": "saw", "system_timestamp": "2026-12-11 20:17:16.316986+02:00", "task_id": "651c5d65-b73a-4f54-b753-a0bcd2f987de", "file_name": "Stores7290058177776-000-20261209-060000.xml", "link": null, "size": 10810, "entry_id": "ad4b00f6-6cf3-4e30-90ef-5a5f5cd84a18" }, { "status": "collected", "system_timestamp": "2026-12-11 20:17:16.317788+02:00", "task_id": "651c5d65-b73a-4f54-b753-a0bcd2f987de", "file_name": "Stores7290058177776-000-20261209-060000.xml", "link_collected": null, "entry_id": "ad4b00f6-6cf3-4e30
-  🧾 victorynewsource.json (1051 תווים): { "_metadata": { "last_modified": "2026-12-11T20:19:31.991218+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-11 20:18:01.463595+02:00", "task_id": "42000cd0-594f-4e49-a4cb-a0f0c3a9e109", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-11 20:19:31.991112+02:00", "task_id": "42000cd0-594f-4e49-a4cb-a0f0c3a9e109", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
-  🧾 yaynotbitanandcarrefour.json (1058 תווים): { "_metadata": { "last_modified": "2026-12-11T20:20:06.557670+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-11 20:14:52.174769+02:00", "task_id": "e31b8df3-358e-420c-aa21-6aba761a61e0", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-11 20:20:06.557566+02:00", "task_id": "e31b8df3-358e-420c-aa21-6aba761a61e0", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
-הורדת רשתות נוספות: 851 שנ׳
-✅ שופרסל: 8 סניפים, 14,033 מוצרים חדשים
-✅ רמי לוי: 8 סניפים, 13,773 מוצרים חדשים
-✅ יוחננוף: 8 סניפים, 5,560 מוצרים חדשים
-✅ אושר עד: 8 סניפים, 3,376 מוצרים חדשים
-✅ טיב טעם: 8 סניפים, 16,821 מוצרים חדשים
-✅ קשת טעמים: 8 סניפים, 12,431 מוצרים חדשים
-✅ סטופ מרקט: 8 סניפים, 6,822 מוצרים חדשים
-✅ פרשמרקט: 8 סניפים, 2,680 מוצרים חדשים
-✅ פוליצר: 8 סניפים, 4,672 מוצרים חדשים
-✅ סיטי מרקט: 8 סניפים, 32,397 מוצרים חדשים
-✅ AM:PM: 8 סניפים, 824 מוצרים חדשים
-✅ סופר יודה: 8 סניפים, 641 מוצרים חדשים
-✅ מחסני השוק: 0 סניפים, 0 מוצרים חדשים
-✅ קרפור: 0 סניפים, 0 מוצרים חדשים
-✅ סופר-פארם: 0 סניפים, 0 מוצרים חדשים
-✅ ויקטורי: 0 סניפים, 0 מוצרים חדשים
-✅ חצי חינם: 0 סניפים, 0 מוצרים חדשים
+  🧾 citymarketkiryatgat.json (5365113 תווים): { "_metadata": { "last_modified": "2026-12-12T16:30:24.870558+02:00" }, "events": [ { "status": "saw", "system_timestamp": "2026-12-12 16:06:53.921335+02:00", "task_id": "fdcba215-0cb1-4603-9d38-5be5c0ff15c1", "file_name": "Stores7290058266241-000-20261212-030510", "link": "http://citymarketkiryatgat.binaprojects.com//Download.aspx?FileNm=Stores7290058266241-000-20261212-030510.GZ", "size": null, "entry_id": "698d04ad-5557-403d-8ded-f9787ee02a99" }, { "status": "collected", "system_timestamp": "2026-12-12 16:06:53.922135+02:00", "task_id": "fdcba215-0cb1-4603-9d38-5be5c0ff15c1", "file_name": "
+  🧾 citymarketshops.json (72521 תווים): { "_metadata": { "last_modified": "2026-12-12T16:07:15.573645+02:00" }, "events": [ { "status": "saw", "system_timestamp": "2026-12-12 16:07:00.998389+02:00", "task_id": "7b1a6ae2-93ab-4003-97f8-b858420f3ae7", "file_name": "PriceFull7290000000003-001-202612120059.xml.gz", "link": "http://www.citymarket-shops.co.il//downloadFile/7ec9e2cf-1430-4912-bfc6-3ea3d6b0a343", "size": 1092096.0, "entry_id": "97038a67-8a00-4f69-a5b4-1c228b2eb32a" }, { "status": "collected", "system_timestamp": "2026-12-12 16:07:00.998563+02:00", "task_id": "7b1a6ae2-93ab-4003-97f8-b858420f3ae7", "file_name": "PriceFull729
+  🧾 doralon.json (331867 תווים): { "_metadata": { "last_modified": "2026-12-12T16:10:12.480444+02:00" }, "events": [ { "status": "saw", "system_timestamp": "2026-12-12 16:06:57.737403+02:00", "task_id": "52d0a8a8-1505-4da5-add5-d42542f99db6", "file_name": "Stores7290492000005-000-20261210-020001.xml", "link": null, "size": 64034, "entry_id": "cfbbe3f7-ce8d-41f7-9a52-8e70200e7344" }, { "status": "collected", "system_timestamp": "2026-12-12 16:06:57.744197+02:00", "task_id": "52d0a8a8-1505-4da5-add5-d42542f99db6", "file_name": "Stores7290492000005-000-20261210-020001.xml", "link_collected": null, "entry_id": "cfbbe3f7-ce8d-41f7
+  🧾 hazihinam.json (1039 תווים): { "_metadata": { "last_modified": "2026-12-12T16:07:29.970242+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-12 16:07:15.577514+02:00", "task_id": "43db5199-9bf2-4c2c-9238-0d7a2fe7050e", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-12 16:07:29.970163+02:00", "task_id": "43db5199-9bf2-4c2c-9238-0d7a2fe7050e", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
+  🧾 mahsaniashuknewsource.json (1061 תווים): { "_metadata": { "last_modified": "2026-12-12T16:09:00.326766+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-12 16:07:29.971857+02:00", "task_id": "ed0fbb29-7d6e-4749-92f8-db3ffb807ffe", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-12 16:09:00.326661+02:00", "task_id": "ed0fbb29-7d6e-4749-92f8-db3ffb807ffe", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
+  🧾 netivhased.json (1040 תווים): { "_metadata": { "last_modified": "2026-12-12T16:09:14.602614+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-12 16:09:00.328971+02:00", "task_id": "9921a65f-f5e0-43d3-926e-37b04da4c47e", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-12 16:09:14.602521+02:00", "task_id": "9921a65f-f5e0-43d3-926e-37b04da4c47e", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
+  🧾 superyuda.json (79853 תווים): { "_metadata": { "last_modified": "2026-12-12T16:10:26.924527+02:00" }, "events": [ { "status": "saw", "system_timestamp": "2026-12-12 16:09:20.114310+02:00", "task_id": "d6e4de2e-ac0f-41f7-a50b-d38419c0569d", "file_name": "Stores7290058177776-000-20261210-060000.xml", "link": null, "size": 10810, "entry_id": "a23a8e86-71e3-4b63-8dfc-2e6cdbf3d67f" }, { "status": "collected", "system_timestamp": "2026-12-12 16:09:20.115192+02:00", "task_id": "d6e4de2e-ac0f-41f7-a50b-d38419c0569d", "file_name": "Stores7290058177776-000-20261210-060000.xml", "link_collected": null, "entry_id": "a23a8e86-71e3-4b63
+  🧾 victorynewsource.json (1051 תווים): { "_metadata": { "last_modified": "2026-12-12T16:11:42.559794+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-12 16:10:12.486757+02:00", "task_id": "3cc6098c-fb77-41f8-94f8-bb2b38276a9f", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-12 16:11:42.559696+02:00", "task_id": "3cc6098c-fb77-41f8-94f8-bb2b38276a9f", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
+  🧾 yaynotbitanandcarrefour.json (1058 תווים): { "_metadata": { "last_modified": "2026-12-12T16:12:06.579124+02:00" }, "global_status": [ { "status": "started", "system_timestamp": "2026-12-12 16:06:52.226110+02:00", "task_id": "ca2ff785-ea51-489f-9021-200a73dd8b37", "limit": null, "store_id": null, "file_name_regex": null, "re_download": [], "when_date": null, "filter_null": false, "filter_zero": false }, { "status": "estimated_size", "system_timestamp": "2026-12-12 16:12:06.579012+02:00", "task_id": "ca2ff785-ea51-489f-9021-200a73dd8b37", "folder_size": { "size": 0.0, "unit": "MB", "folder": "/home/runner/work/salkal-data/salkal-data/dum
+הורדת רשתות נוספות: 1422 שנ׳
+✅ שופרסל: 8 סניפים, 14,023 מוצרים חדשים
+✅ רמי לוי: 8 סניפים, 13,754 מוצרים חדשים
+✅ יוחננוף: 8 סניפים, 5,550 מוצרים חדשים
+✅ אושר עד: 8 סניפים, 3,374 מוצרים חדשים
+✅ טיב טעם: 8 סניפים, 16,863 מוצרים חדשים
+✅ קשת טעמים: 8 סניפים, 12,486 מוצרים חדשים
+✅ סטופ מרקט: 8 סניפים, 6,836 מוצרים חדשים
+✅ פרשמרקט: 8 סניפים, 2,506 מוצרים חדשים
+✅ פוליצר: 8 סניפים, 4,704 מוצרים חדשים
+✅ סיטי מרקט: 8 סניפים, 32,375 מוצרים חדשים
+✅ קרפור: 8 סניפים, 3,277 מוצרים חדשים
+✅ AM:PM: 8 סניפים, 880 מוצרים חדשים
+✅ סופר יודה: 8 סניפים, 658 מוצרים חדשים
+✅ ויקטורי: 8 סניפים, 1,842 מוצרים חדשים
+✅ חצי חינם: 8 סניפים, 5,991 מוצרים חדשים
+✅ נתיב החסד: 8 סניפים, 2,822 מוצרים חדשים
+✅ מחסני השוק: 8 סניפים, 4,287 מוצרים חדשים
 
-🏠 חד פעמי ולבית: 11,281
-☕ משקאות: 10,974
-🛒 כללי ומזונות אחרים: 10,806
-🥣 חטיפים ומתוקים: 9,611
-🧴 פארם וטואלטיקה: 6,965
-🥫 מזון יבש ומזווה: 6,933
-🍎 פירות וירקות: 5,433
-🧂 תבלינים, רטבים וממרחים: 5,263
-🧀 חלב, ביצים ותחליפים: 5,211
-🥩 בשר, עוף ודגים: 4,741
-🧹 חומרי ניקוי ותחזוקת הבית: 4,064
-🍞 מאפייה ומאפים: 3,765
-🥗 מעדניה וסלטים: 3,249
-🧊 קפואים: 2,933
-🌱 בריאות, טבע וחלבון: 2,316
-🌾 דגני בוקר ושיבולת שועל: 1,071
-🐾 חיות מחמד: 490
-👶 תינוקות: 462
+🏠 חד פעמי ולבית: 15,430
+🛒 כללי ומזונות אחרים: 12,088
+☕ משקאות: 11,804
+🥣 חטיפים ומתוקים: 10,536
+🧴 פארם וטואלטיקה: 8,141
+🥫 מזון יבש ומזווה: 7,776
+🍎 פירות וירקות: 6,399
+🥩 בשר, עוף ודגים: 6,022
+🧀 חלב, ביצים ותחליפים: 5,951
+🧂 תבלינים, רטבים וממרחים: 5,731
+🧹 חומרי ניקוי ותחזוקת הבית: 4,806
+🍞 מאפייה ומאפים: 4,436
+🧊 קפואים: 3,797
+🥗 מעדניה וסלטים: 3,638
+🌱 בריאות, טבע וחלבון: 2,552
+🌾 דגני בוקר ושיבולת שועל: 1,158
+🐾 חיות מחמד: 731
+👶 תינוקות: 613
 
-זמן ריצה: 1005 שניות
+זמן ריצה: 1639 שניות
 
 
 === לא סווגו (דגימה) ===
-מגנט לנייד
-מיני מגטון וניל 45 גרם
-לילי 12
-משוקלדים במשקל
-רטבי תמרה
-משקל אדם דיגיטלי יונ
-גירלנדה כסופה עם קצו
-לפתן דובדבני קורנילה
-קסנטן גאם ללא גלוטן עתיד ירוק 300 גרם
-תמר מג'הול ק""ג 1"
-אבקת חלב הטעם
-A&D N 550
-מנגט לאפייה לבן מס 4
-סניקר
-גינגר מיובש 200 גרם
-א.ש. חטיפים פונקציונ
-ציפוטלה 80 גרם CAPE HERBS
-חול
-בסיס לפיצה שחף 10*13
-תבלינים / פלפל
-פינוקיות עלית
-גביע שקוף 270 ארוז 7 י"ח
-דורדוארנט
-שייקר זכוכית 400
-פתיבר
-הריבו
-מיעדן
-שפק אוקראיני סלה אווקראינסקייה במשקל
-תורמוס במים ומלח יכי
-ידען
-K 301 תיקנים ונמלים
-וואפל גלוסברה
-קניידל אוורירי קנור
+חלומי פרוס
+תיבול תאילנדי 60 גרם
+לילי לח
+~7290006753915
+צעיף שחור
+טופ פד אקסטרה לונג 2
+פירות טרופיים במשקל
+באלי שאג אדום 40 גרם
+TINYS משפחתי פטל 10 יחידות
+בון בון צהוב 1 ק״ג
+ערכה סולארית
+7DAY בודד
+ויטרינה מקרר משרדי 4
+סנקור
+לה פונדאנט פורמאז'
+כעכים בטעם וניל 300
+צמרוני כותנה 80 יחידות
+הטס
+בייק רולס בטעם שום 80 גרם DAYS7
+סכומית מגירה בינוני
+כל העלונים פסח
+מדליק פחם נוזלי 250 מ״ל עם פקק ביטחון
+דובדבן תפזורת
+שכבות בסקוויט ושוקולד
+גולש צמחי
+אגוז מלך 250 גרם
+צוקטה
+חנייה
+מישמש
+קברט זכוכית 3 מלבן BAMBOO
+פילטר 6 קצר 1/120 מג
+טאלק
+בצלי אמסטרדם פנינה
+תפוציפס קראנצי מקסיקני 50 גרם
+קלמר 3 כיסים
+ברבי פאשניסטה חולצה
+רולאפס בטעם טרופי עשירייה 141 גרם (10)
 פגויה
-קינוחי עדן מלבי חלבי
-מארז 5 כוסיות
-אנדיב לבן ערוגות המו
-נבטי אלפלפא ארוז א.א
-מארז בצלצלי שאלוט )ק(
-קליפס פרח לבן
-אגוז ברזיל 170 גרם
-ציטוס גן חיות
-טושונקה כפרית
-חזה אווז טירת צבי 10
-רביעיית פיוז טי
-גמסון
-פלפל גרוס בשקית מיה
-פלפל שאטה שלם 100 גרם
-טמפה משעועית שחורה אורגני 300 גרם
-ברוקומיני
-גרייגוס 1.75
-מאצה יפנית אורגני ברא 100 גרם
-אפנזלר לבן במשקל
-hellmann's
-מקל שיגור לכדורים
-סורימי רגלי סרטן 100
-ערכה לטיפוח ציפורניי
-חמציץ - ארוז
-ללא גלעין גם שום
-עשבי טיבול ויטה
-קש 400 יחידות שחור ב PV
-סברינה מנה אישית חלב
-סרדין רוברט בשמן חמנ
-זיתחם שחורים טבעיים
-FINLANDIA VODKA / 1.75.L
-5 ב-80
-מוס אייריש קרים קוטר
-באלי שאג בלאנד
-מילוי לצינורית גדול
-פומפיית פלא מסתובבת
-צמיד פנדורה
-סנטה בליבוש זהב 30
-ג'ל ניקוי לאסלה 99.9%
-קיו 10 אופטימום 60
-סנט אגור
-אצות ים נורי 10 דפים
-פאל מל סלימס כחול סי
-מנסטר בלו
-מיני קצפיות
-צופה ביג באבול תות 1
-זיכוי פקדון 0.30 שח
-פלפל שיפקה 540 גרם
-מעיין דיפ ריבר אורגי
-פיטיה
-כעכים מלוחים 400 גרם
+נייר צילום 80 גרם A4
+V קרדיגן מפתח
+מיזלי פירות רמי לוי
+טייק אווי מארז 4 אחס
+קולפן דגים (מסיר קשק
+טרופית עם פקק
+אבקת אסאי 113 גרם
+חזייה ללא עצם
+שוקולית לאפייה קופסא 500 גרם
+שיבה רמי לוי
+שיק אינטואישן פרפקט
+אקטימל בטעם פטל
+דקנטר
+אגוז מלך קלוף שקדיה
+קמפטאון שק שינה שחור
+בצק פילאס 500 גרם זוגלובק
+אקומוניקה
+שינקה מבושל
+הריבו קוביות תות 100 גרם
+דורות מיקס שום ושום שחור במגשית 80 גרם
+טריקולור בסירון
+רמי מרתין
+משלוח מנות פורים
+מארז פצצות אמבט גארדן אואזיס 3 יחידות
+הנכדה של סנטה קטנה מוזיקלי 4 סוגים
+לבבות דקל חצאים שלמי
+מארז שלישייה של מגבו
+ביף גרקי בטעם שווארמה 60 גרם
+אוהבל לשישיה
+נשכן רשת לפירות
+שטיח שנל 50*80
+פתיבר יוחננוף 500 גרם
+כלי לקרח מזכוכית 15/
+מארז בוקה אדום במילו
+מייק אנד אייק ירוק
+קטורת פצולי 12 יחידות
+4 ב-65
+גוזיה עם סגירת קרסים
+פדיות מצר גפן
+פרוהייר ספריי סרום
+FIBER ONE קרמל מלוח
+מיני נשנוש בטעם גריל 40 גרם
+מנגט צבעוני
+פס מוס רפאלה חלבי
+צדפים באריזת מתנה גי
+סאוור פאץ-ראש מפלצת חמוץ 105 גרם
+ניקוי ושימור משטחי עור - טאצ
+PYNEPOD LEMON LIME
+סטאר קיס
+מיקסר MKM5100 לבן 5
+לבבות דקל חתוך 400 גרם שווה
+מגבוני שקמה למבוגרים
+כתף מס' 5
+דאדורנט אקס
+מפית מובלטת לבן הדפס
+מייק אנד אייק חמוץ
+קשת FELIZ NAVIDAD
+חולצה S צווארון O לב
+גונץ-סנטה קלאוס ביירן מינכן (אדום) 85 גרם
+פיקצו
+איגלו ויילרס אורגינל
 מאנסטר
-נבטי אלפלפא ארוז
-שוקומאקה ספירולייף 210 גרם
-טוויסטי פופ סביבון צבעונ
-ברזלית צילינדר 5 יחידות
-זעפרן אמיתי 0.5 גרם
-טלק לכפות הרגליים פארם אייד 200 מ״ל
-פילטרים פחם
-סנומט מדונה
-סלטיה פסיפס רויאל עי
-סנטה אדום חום
-סלופ
-פאטה בוסיאטה
-שניים סינים צמד פטרי
-ביצה פלוס 30 יחידות M
-קונוסים לאפיה
-מיסטר בראוני באריזת
-פלטוס בעישון קר פרוס
-10 מסיכות ב 10 ש"ח
-בן אנד ג'ריז בום צוקלטה
-ואזה זכוכית קלאסית
-חולצה S צווארון O שח
-אגרול סיני חמסי
-Freee סיריאל פלייקס ללא גלוטן אורגני 375 גרם
-אריסה מרוקאית 150 גרם
-40 אשפת.LD ירוק+ידית 50X70
-lion
-אזיקונים 100 יחידות
-פינה קולדה-סרפרס פינ
-זיקוק מספר
-פריזר גדול צהוב מניה
-QWEET 5000 BLUEBERRY W
-קפוצינו פלוס
-שטיח פרווה עגול 100
-איגל קר
-מחבט 28 ס"מ שחור אלו
-משקולת יד מתכווננת
-מקלות פילו תרד 600 גרם
-סביבון מצייר 3 יחידות
-פוקסיה בעציץ
-סקוטץ קוצים 2 יחידות
-עבאדי מיקס גדול קטן
-מיקס לגביניות דר באק
-טיים רד (קצר אדום)
-פוקימון מארז דמויות
-אולד אמסטרדם מיושן
-באז
-שכר פטל נלבקה באבוני
-שפרותים מעושנים בשמן
-מלפפ.במלח קטנים מאוד 560 גרם
-סולטי כעכים מלוחים 400 גרם
-מטרייה מיני שחורה
-זפיר מצופה בטעם וניל
-תחתונים סופגים 10 יחידות
-סלטים
-פצירה מקצועית
-סלסה עם צאדר 290 גרם פוקו לוקו
-שוקולית תות
-זנגוויל מיובש 200 גרם
-נקניקיה טבעונית 460 גרם
-א.ב של החיים
-תחבושוןת
-חטיפים שונים ארוזים 3
-משלוח מנות קטן
-קסטול
-קראנצרס
-מיקס פרו
-ENRGY
-דיסק מקרופייבר לערכת
-קארע
-מקרוסקה בוואקום
-כוסמין 500 גרם
-אבן פומיס בידית
-מתאם לרכב
-עוגיו.מעמול תמר 500 גרם ניני
-ברוסט עם עור
-JULIA בסיס לחריימה
-רוסמרין הרמוניה
-קורייקה
-נשכן עוגייה
-טמפון או בה
-משלוח מנות ענק
-קינוח בוואריה עדן 95
-סלה דומשניה
-מייק & אייק מגה מיקס 1/12 120 גרם (כחול)
-ג'ל לחות אלוורה
-אבקת גיינר ס. אפקט בטעם וניל 6.8 ק״ג
-brilliance black
-הוויאנס לגברים 37-38
-בידורית ניידת 5.6
-ניו יורק מזלג לבן (1
-מארז 3 ברזליות לכלים
-פרי קלאסי
-ככפות
-פלאנקען (9) אסדו
-בונ אסורטי ריגה 348
-תמר מגהול 900 גרם
-קורקינט 3 גלגלים עם
-זאב אפור לבן
-פוטוס בקערה 19
-מצת קריקט
-מלית פרג למאפה
-פורינה ONE חתול סטרי
-STARS HEROS 8
-נ.טואלט 16 ג.כפולXPO LUNA
-QWEET FUZE MIX FRUIT
-בריכה
-מראה דו צדדית
-merci
-יטבתה מילקשייק וניל
-ריליף הרבס
-LMמנטה
-כדורי דגנים
-בפלות טורטית לבן עלי
-עיד ראש משוגע פטל 12
-שלישיית ווים נדבקים
-תרסיס גאון באבנית 50
-כלי מטבח גדול
-פנסי פיסט דגי אוקיינוס 85 גרם
-פערפיל בתנור משובח 4
-גרגירי רימונים בקופס
-מחזיק לאייטרג
-קוביות חלוויאת לבישו
-גונץ-קש לשתיה קר/חם בטעם וניל 30 גרם
-צ'אנג
-חליפת סנטה אדומה עם
-3 סבוני אסלה לבנדר VIVI
-אתרוג תימני מהודר
-צימרוני אוזניים עץ 200 יחידות
-שטיחים תות וניל 140
-ג'קובסן
-גרנייר בלונד כהה
-בפנטן משחה
-באד אפל 0.--7
-פאל מל
-מילתא חדתא פורים
-קרצופים
-בדי צח S
-סריגית 24 יחידות
-גוטה זיס- 60 TAB
-חבילה בזוקה
-דובדבן חמוץ 300 גרם קפ
-מזרק גל לנמלים
-טאצ' למטבח
-ונוס
-50 יחידות קונוסים קינג
-אמרולה
-ביצה בינוני 30 יחידות מד
-חלאבלין ספורט
-נייר קצר ללא פילטר PIH
-חטיפים מעורב 250 גרם
-פסקזמן טבלה
-לקקנים בצילינדר 150 גרם גונץ
-פאפאס ארגנטה ברוסקטה
-אזיקים
-שיוקה פיקורל צפוני
-פילטר 6 ארוך
-אמרתי תודה ונושעתי
-אשבול דגן
-קרחום לצדנית
-קונסילר אנטי איגינג 01
-אבקה להכנת פנקייק 40
-דגנים פריכים במילוי נוגט
-מילויי לזיפו
-מקלונים לאוזניים פלס
-טאקי כחול
-גל אנרגיה כרמל מלוח
-אלפה מייקרופייבר
-ספירה אנתוש ספריי 70
-סוגרנים לשקיות בגדלי
-XYGEN
-הפוך עם שוקלד חלב
-מקלוני כוסמין וקצח 200 גרם
-מובחרים מן הטבע 700
-מראה לטיול מס 4
-softy
-האנוטה מארז
-פיקולס טורשי
-טופר פרפרים לעוגה
-בד״ץ סוויס לבן 100 גרם
-מיפל בפאוץ
-צבי הנינגה דונטלו
-תפוציפס אמריקן צ'יז
-ביצי תנובה 18
-תחבןשות אולטרא
-platc bag
-תלת אופן ורוד/ירוק
-אנרגי הפרכיות הטעימות
-שאגי 220*160 אפור קו
-מיקס 4 גבינות מגורדו
-רוזוק וניל במילוי תו
-ריזלה + פילטר
-מתוק לי
-דובדבן
-נייר לאף
-לינור סחלב
-פוקי קונפטי
-נורית בעציץ
-שישיית עקביות ללא תפ
-ביסקויט מצופה
-VODKA KEGLEVICH
-מניטו ורוד 30 גרם
-12" לב אדום 16 יחידות בשק
-עופרות לעפרון מכני 0
-סריגית רך ועדין 18
-פריזר/מורטדלה בוט
-קורונפלקס צוקולטה
-פרוט ווטר
-שייקר סופר אפקט
-שאריות אסורטי
-טמפון אובה סופר 32 יחידות
-מסיר עובש 1 ליטר סנט
-מיקס סשימי
-זירו דגנים 370 גרם ויאו
-חמוצמוצים מקלונים תות
-חתול ורוד
-אנטוריום לבן ע.17
-בקארדי
-מעבד מזון מקצועי רב
-air freh
-תרחיץ פנים 300 מ״ל
-שיבייס 700
-בכובת טיני
-קסרול ריינבו שקוף
-צ'אנג ביר
-תחתונים M סופגים 16 יחידות
-קערית אובלית זהב 50 יחי
-שיפוד במבוק רחב 35
-בולשמילס
-סלסה גוואקמולה 300 גרם
-ווק 28*8 ס"מ 3PLY כוו
-מילק בר פלדמן
-זיפיר בצורת לב 135 גרם
-ליב סויה
-תמר מגהול רגיל
-מתאם AUX מאושר אפל
-אוטריוין מבוגרים
-גל לשינים עם משאבה 250
-שאגי 220*160 אפור כה
-פריזר שום
-זחוק ירוק מקורי זהבי
-כילה למזון מתכת
-מינס קינג
-סבוניה
-אימיתי 4 ק״ג גור
+פרג שלם 250 גרם
+פיברקולור טוש מטלי מתכתי 6 צבעים
+חמאת גהי אורגני 270 גרם
+STAR KISTעם עשבי תיבול
+ונוס ידית + 1 שוגרברי
+מילתא חדתא 5 כרכים
+נורה 10 W אור לבן שלישייה
+מגה סורב 50
+כריים חשמלי
+לייז ברביקיו+מטבל קט
+ג'ריש 500 גרם
 סלסה
-צנובר 150 גרם ששון - קופסא
-תמר אמרי
-עקביות בנות עשירייה
-צופה צופס
-גמנמנה
-וונסטון לייט
+טאקו מקסיקני
+פורל שלם בעישון קר/ח
+צ'ורוס ספרדי 500 גרם
+טומהוק מבכירה
+פרושוטו טורינו חדש
+מיימונס מלבי 100 גרם
+שנק וניל 400 גרם
+הריבו צפרדעים 185 גרם
+חטיפי קוקטיל-דגים
+שטיח לולאות 220*160
+מוס היער הורוד
+ריישי אורגני באבקה 100 גרם
+פתיבר כוסמין 140 גרם
+רובה מים גדול עם משאבה
+רביעיית אסאי אורגני גוארנה ממותק 400 גר
+best
+הילה בסגנון מנצ'גו
+מטאטה איטלקי מעף פרי
+בסיס לעוגה
+מסחטת מיצים אלומיניו
+רשת למנגל גדול 26*76
+מפזר חום קטן
+הוואינס לוגו מטאליק
+אוליביה
+גינגר בקופסא 300 גרם
+סרדינלה בשמן צמחי
+תמר מג'הול 300 גרם "
+קורנישונים מוחמצים 8
+טורטינה מיני
+מארז 9 כוסיות לשמן+ג
+תמר מגהול מקס שקיל
+הוואינס סלים חלק בלט
+לקקני לב FUN POPS
+FUME BLUEBERRY MINT
+אוברול דונאלד דאק
+אקס
+פאפאס ארגנטה ברוסקטה
+פטיסונים ממולאים בול
+קונסילר אנטי איג'ינג 06
+בצק פילאס טורקי 500 גרם
+מסכה מתקלפת-שחור
+שואב אבק מוט - קרפו
+חצי חינם צמחוני חמגשית
+סליים
+הופכן סיליקון
+ספרינג רימונים פירות יער
+סרדלקה טבעי
+צמרוני אוזניים צבעונ
+ספורה מסקרה מיני שחור
+צ'ורוס מיני
+רובה מים
+צמרוני עץ רמי לוי 10
 אבקה חמוצה תות
-צהובה פרוסה ריץ 400 גרם
-קורקינט חשמלי Kaabo
-מארז רד בלו
-קאפ קייקס
-גרגרי טפיוקה קטנים 4
-נשיקות מרנג
-אל די אדום פקט
-חטיפי שוקלד
-הפוך גדול
-אובלי אגם שקוף-זהב (
-שלישיית ביצי הפתעה
-תמר מג'הול אורגני תב
-QWEET APPLE 8000
-ווינסטו בלו סופר סלים
-מלטיזרס 37 גרם
-מארז פטרוצאן עם שומן
-קונסילר 95 6 מ״ל
-בריק גיים
-תעורבת ירקות
-ארוחה בטעם פירות יער לשתייה טבעוני 500
-גהץ לי
-נסקפה
-מכלת
-נעל זהב GARDEN OASIS מאר
-איולי שום 250 גרם
-גלובוורסט בוואריה מי
-דובי חולצה עם כיתוב
-פרות יבשים שזפים
-כפית שקוף 40 יחידות
-לוקס 36
-מי פנים
-שטיח כניסה חגיגי
-אייקון ונילה בלאק מ.ג 250
-הצהובה הטובה 500 גרם
-ספריי אדם
+קערות
+מגבוני טואלט 5*48 יחידות XPO
+קינוחים
+מגבון לח
+NUAIR
+קו-קו 1-30 513 בוקי
+קנקן
+קוף מוחא כפיים
+רוברב 400 גרם
+מארז קרמים קטן
+מטפחת משי
+שטיח אמבטיה לגונה 50/80
+ריזלה אפורה
+תמר מג'הול 1 ק״ג
+בוזינינה סברניה
+צימצורי
+טראפלס וניל
+אקטיב ממולר
+אבקה חמוצה פטל
+נייר טואלת שמורת טבע
+כדור כדורגל
+סרדין ש.סויה+פלפ 125 מרסלו
+נבטוטים אורגני
+פולי אזוקי אורגני 500 גרם
+חמצוצים 4 צבעים טעמים טבעי 100 גרם
+הצטרפות למועדון
+קינוחים מעוצביםלפיד
+מנבו מוקה 12 יחידות אריזת קונכיה
+דוארדורנט לגברים
+טרופל בלגי דלפלין טי
+בונדוק אגוז לוז קלוי
+עלית הארק
+לאיון
+רובה מים 47 ס"מ
+חמצוצים בטעם פירות
+שטיח כניסה 40*60
+ביסוויט אצבעות וניל
+TOILET PEPER
+ארק בראשית קטן
+מארז גלעד
+JEMS פירות יער
+אורבן צ'ויס סקוויז טלה צלוי וגזר 100 גרם
+מוזה {שריר} כשר ארוז
+סנדוויץ`עובד
+עקביות עם סיליקון בעקב
+ירוקים אבקה 100 גרם
+גילאט
+באלנטינס ליטר
+אבלור
+מתקן לסקוטש וואקום
+פופקו מיקס
+JACOBE
+מונוסודיום גלוטומאט מזרח ומערב 1 ק״ג
+ארנס קיטקאט
+סלים דליס פירות יער
+ALL-IN-1 + 3 פילטר Style eco קנקן
+מארז טיפוח סופט פיין
+אבקת אשווגנדה אורגנית 100 גרם
+הסוף של הטילון וניל
+פנקס A6 - כינור וקשת
+7290019512363
+כיסוי לקרש גיהוץ כותנה M
+אבקת עשב שעורה גרינלייף 250 גרם
+מכנס גזרתי סופר נייט
+פרובלונה דולצה שקיל
+אוכל לגור כלב
+מקרן חום קרמי תליה-ז
+פיין קט סופט ברווז 80 גרם
+ציטוס
+מעורב ירושלמי מוכן
+סנפרוסט מיקס פירות עם פיטאיה
+ביצי הפתעה ניקולדיאון
+גרייגוס 350 מ''ל
+תחתונים L סופגים 14 יחידות
+כרטיס מופע]ליעקב שוואקי[
+הוט ווילס עיר מסלול
+גדר חום
+צבע קולסטון קיט 6/3 בלונד כהה שעת דימדומים 155 מ״ל
+לקרדה ללא עצמות
+איטלקי שלם
+פלא צום סגול
+עציצים
+פיגמת מיקי מאוס
+קפוצינו
+אקס קלין
+קיט קאט קראנצ'י
+לבבות מארז עלית
+אג'קס לפרקט
+שיני שום קלוף 1 קילו
+תמר ברהי צהוב
+גולש אמיתי
+ואזה
+רכיבי חלב אסורטי שמנ
+אמפנדס
+רפידות הנקה 30 יחידות
+רובה מים ענק
+תמר מג'הול סופר עסיס
+שרפרף גבוה מרופד 28
+מיורן בעציץ
+קטורת גולוקה גדול צהוב 12 יחידות
+פתית פאן כפרי 10 יחידות
+מגהץ אדים קרמי 2200W
+אזיקים
+אנשובי בשמן חמניות
+יסודות חשבון
+אם אנד אם 400 גרם
+אישי תישו
+מצת ראש ארוך
+אגוז מלך טבעי 150 גרם
+נידריגר אצבעות מרציפן 50 גרם
+כפפת סיליקון בשילוב
+תות עץ פקיסנטי -צפניה
+גביניות חלבי
+חלת חיטה 80% 500 גרם
+הילו קיטי
+סדין מיקס יור סטייל 200*120
+לוף (כרישה) מהדרין
+חתול צבעוני קטן
+מארז 16 כדורים תכלת/
+כעכים מלוחים עם שומש
+filpa
+כוסיות טרמיסו 12
+בישקוטים 200 גרם Tulino
+פיין קט דגים 1 ק״ג
+קורנביף ניורקי
+אדממה
+PHILADLPHIA
+כדוריי בדולח
+מארז כדורי וואפל
+שחף- כדורי בצק סופגנ
+טגטס בעציץ
+פרחים דקורקטיבים
+חנוכייה מעוצבת קטנה
+פרוט ווטר קר
+כרטיס ברכה קטן
+KHORTYTSA
+באו באן ריק מארז 8
+פרצל'ס מסובבים עם בצ
+אורטגה אבקת תיבול לטאקו 28 גרם
+סנסטיב פרו רילף קולג
+דמויות חיות קרח בשקי
+סימפוניה סמטאות השוק
+כפרית ברביקין
+נטורינה
+צמד כפרית ברבקיו ודבש טירת צבי 600 גרם
+דבאייל
+מקל ריסז
+זוטה בעציץ
+מארז מנצ'גו
+חליפת גן לב
+פאנטונה סאנטאנגלו 90
+פרוונסל שקיל
+מארז ברווזונים
+מקרל אטלנטי בשמן
+חתול דקורטיבי 26.5 ס"מ
+מארז חמישית מגבות גו
+צבי הנינגה דונטלו
+פרו 50 גרם חלבון
+קונוסים 12 לבנים
+סרלבד 200
+בראוניז 200 גרם
+ליסטריין וויט
+נעליים אסיקס מידה 41.5
+ג'ל מרוכז 5 ליטר בניחוח פרחים פרפקט
+זפיר וודוח פירות יער
+טוסקנה שלם
+כדורים לבנים 6 יחידות
+צמרוני עץ רמי לוי 40
+החומוסייה
+גוטה זיס- 60 TAB
+בקארדי
+קולפן נירוסטה פשוט
+AIR WICK
+בייבי חליות 5 ב 16
+פירורי לחפ
+אגאקס אנטי
+קיסל פטל 250 גרם
+פוקסיה 20
+טסטרס צ'ויס קלייה בהירה
+פרוקטו אובליפכה פורטה
+אסורטי אורבנק 2.55
+ארגז BLU
+תמר מגהול סופר עסיסי
+צללית קרמית אדוונצ'ר
+אינפינטי כחול
+שליבוביץ הונגרי ג'וז
+יכין פטל
 לוביטלסקיה חצי
-דואדרונט נובו
-מיקס D3 חלל פטל תות 100 גרם
-כיפה פלוש אמריקאי קט
-חנוכייה מעוצבת רגל
-פילטרים 6 ארוך
-באלי שאג לבן
-תחליף חלב בטעם תות 1
-תרנגול מצפצף
-מעבד מזון BH9440
-ספרי סיליקון
-דורות שום כתוש
-מארז קסטה טעמקור 8
-כותש שום
-ממולדה בטעם פטל
-קפוצ'ינו
-גביע אמריקאי 250 מ״ל
-ריסס לבן
-אקטימל בטעם מתיקות מעודנת מארז שמינייה
-קצפות מובחרות אדל חלבי
-קליפות הדר מצופות בשוקולד 200 גרם
-פריימר גלי 30 מ״ל
-עבאדי עיגולים
-גראורז מעורב אורגני
-מיקרוגל שארפ R75
-ויגורט
-חמוץ מתוק כח פיגי
+עטי רולר 3 יחידות
+חליפת גן כדורסל
+שיבה בנספק פ/ס חוזרת
+סניגורוצקה בחלוק כחו
+עץ 20 ס"מ
+רשת למנגל 24*20 ס"מ
+פילטרים 5.3/15
+כרי בייבי
+סביבון
+חמאת גי 450 גרם
+ספרי
+גרנה פדנו משולש 200 גרם
+בית השיטה חרוזית ענק 275 גרם
+רחת לקום
+תמר מגהול פרמיום 1
+פילטר 5.3
+גלגוגל
+Ritter SPORT
+משולשי פרומעז
+פלפל שאטה שלם 100 גרם
+ביסקויט מינואט מארז
+בראוני באטר
+פלפל בהיר
+פרוסות חצילים ברוטב
+טעם ו. קלאב
+הלמנסרוטב צאנקי בורגר 250 גרם
+סלייסר לירקות
+אוריאו מארז
+גק דאנילס
+מארז סנטה קלאוז 100
+אקטיביה 3% 150 גרם
+פלייסמט קלוע עגול טא
+דלורית מיני פאם
+ציפוי פז דגש 600 גרם
+GILLETTE MACH3
+טארטלטים לקינוח בייקר האוס 180 גרם
+בסגנון ארנדה דניש 80
+שקדימון 300 גרם
+אקס אורבן
+נעליים אסיקס
+אנג'ל מאפין וניל שוקוצ'יפס
+ג'פטות
+נעלים
+מיקי
+א.ד.ט. אפנאן זימאיה רבאב 100 מ״ל יוניסק
+גל לשינים עם משאבה 250
+בצלי שלוט 350 גר
 
 === 🍎 פירות וירקות (דגימה) ===
+חציל תאילנדי 500 גרם
+פטריות יער אורגניות
+כרוב חמוציות 1 ק״ג
+צמד אייסברג רמי לוי
+מלפפון מלח
+משמש ממולא
+מזרן ים בצורת אננס
+חציל רומני 250 גרם אחלה
+כרוב מקסיקני 600 גרם
+ג'ומקס אפרסק
+עגבניות שרי שקיל
+פיטריות שמפניון
+בננה ציפס בקופסא 140 גרם
+ריצפז פרש הום תרכיז 2 ליטר בניחוח מלון אקזוטי
+תפוח אדמה בייבי גורמ
+תרד קצוץ 400 גרם שארית ישראל
+מלפפון קורנישון בחומ
+רבעי ארטישוק 280 גרם TERRE
+ג'אמפ תפוז 1.5 ליטר
+שום קלוף 170 גרם
+פטריות מיובשות
+תפוא אדום וולט ישראל
+מועך תפוחי אדמה
+דלעת שטופה שדות בר
+ג'ינג'ר דל סוכר
+נמס בכוס עגבניות
+זיתים ברוטב עגבניות
+בננה מובחרת
+סוחט לימונים ידני
+כרובית ארוז
+פירה עם פטריות ובצל מטוגן אנקום 40 גרם
+חסה ערבית מהדרין רמי
+לפת בצינצנת
+ארטישוק צעיר על הגריל בשמן
+אספרגוס כרמלים 300 גרם
+סימפניה בטעם פלפל חלפיניו
+שרי עגבניות - מיקס
 תפוח עץ גאלה 70
-מנגו 500 גרם רמילוי
-סנדמאן-שרי-חצי יבש 750 מ״ל
-חסה סלנובה ברכת דוד
-אמפנדס במילוי תירס
-פרוויטה סלק תפוח עץ
-עלי סלק ארוז
-תפוחי אדמה אדום בתפזורת
-קנפיו 100 גרם-רצועות דלעת לסושי
-פומלה( שישיות איכות יצוא) קג
-בננה פרימיום
-אונלי תפוח וקינמון
-ברוקולי שדות בעמק
-שום ברשת
-תפוחי אדמה במיונז
-לפתן ליצי שלם תומר 5
-חציל על האש
-עגבניות לא מקולפות
-חסה לאליק כרמלים 220 גרם
-זיתים קלמטה
-מלפפון חומץ
-שזיף לבן
-תמרים מגהול אורגני נאות סמדר 900 גרם
-אפרסמון
-ארטישוק בסגנון א-לה
-אפרסק חצאים ויליגר 4
-אפונה בוואקום 500 גרם
-קלחי תירס מהדרין יבו
-פפרוני ברוקלין
-מארז קישוא כהה אורגני
-פטרוזיליה ברכת קטיף
-סיגירה מנגו
-פרוזן תות שדה 300 גרם
-סלק בצנצנת תומר
-פריניב תמר בננה
-עגבניות לבישול
-זוקיני ירוק קג
-נענע גלאט ברכת קטיף
-יולו עם גרידת לימון
-שום יבש משקל
+פטרוזיליה ארוזה )ק(
+דאב תחליף מלפפונים
 
 === 🧀 חלב, ביצים ותחליפים (דגימה) ===
-מארז יופלה עם קשית בטעם תות
-מאסי טופונגאטו פאסו בלאנקו לבן 750 מ״ל
-גבינה מרלו כבשים 150
-גמדים ארוחת בוקר
-שמנת בטעם טבעי 30%
-שמנת 20% 320 גרם
-שמנת 15% באריזה עם פקק 500 מ״ל
-שוקו בזוקה
-גבינת טולום וילי פוד
-פילגד יוגורט ייווני תות אסאי 6.5% 140 גרם
-משקה סויה ללא תוספת סוכר 1 ליטר
+יוגורט קרמי
+גבינת גאודה פרוסה 40
+גבינה לבנה אבו גוש
+גבינה רולדה לבנה מחל
+בולגרית פיראוס מעודנת 5% במשקל
+גבינה לאזור סילבר פר
+גבינת מוצרלה מגורדת
+גבינת מוצרלה כדור 10
+שוקו מחלב הרים
+משקה חלב יטבתה פרו לל"ס קפה
+אלפרו מעדן סויה רביעיית בטעם וניל
+יופלה שייק בננה אננס תות ורימון
+יופלה לימונענע
+גבינת טבורוג דומשני
 קרמיסימו שוקו וניל
-גבינת איטשבי עיזים
-גבינה קולאז קשקבל חר
-דנונה פרו 20 קרמל מלוח
-סקוושי - חמאה נידו (לא למאכל)
-יוגורט מרנג לימון
-בסגנון פרמזן
-יופלה תפוז אשכוליות
-מסך טלויזיה מולר 75
-קוראסון חמאה
-ביצי חופש 20 יחידות גדו
-גבינת צדר 150 גרם פרוס
-חלב נטול לקטוז 2% בבקבוק 1 ליטר
-מולטי שוקו וניל 420
-יוגורט יווני משק יעקבס 850 מ״ל
-מילקי שוקולד ופיצפוצים
-שלישיית משקה סויה בטעם שוקולד
-גבינת פיור פרפקשן במשקל
-ברמן חמאה
-רבע לשבע טורטית לבנה
-דנונה בר תות ושוקולד
-גאודה עזים עם עובש
-פטה בציפוי פלפל 20%
-גבינה ספרדית בסגנון מנצגו
-דנונה תפוח
-מולר עם קציפת מנגו 3/
-גאודה עיזים Farmers Cheese 200 גרם
-שוקו דליס
-פודינג לימון
+30 ביצים L
+גבינת גאודה עם כמון
+שוקו 400 גרם רמי לוי
+גמדים מוקצפים
+מיני מאפה חמאה שמנת
+גבינת גאודה עם צ`ילי מעדנייה
+גבינת סולגוני
+יוגורט טרה 7%
+גאודה פסטו
+שמנת לקצפה 38% נטולת לקטוז 250 מ״ל
+שוקו כיף
+ברי פסטוק מנות במשקל
+חמאה טאוסנד לייק 500
+מזרה שוקו לבן צנ 100 גרם
+חמאה 82.5% רושן 200 גרם
+גבינה בולגרית 16%
+גאודה עיזים הולנדית במשקל
+גבינת גאודה תוספת פס
+מולר רייס תות
+יופלה GO סמיך תפוח קינמון
+אלטרנטיב משקה שיבולת שועל תנובה 1 ליטר
+משקה חלב עם שוקול
+בולגרית 16% שומרון
+שטראוס גבינת סקי
+מיק אנד אייק ברי
 
 === 🥩 בשר, עוף ודגים (דגימה) ===
-כרעיים עוף טרי טיבעו
-בשר בקר כתף מס 5
-סטייק פרגית טרי
-בשר לבן טרי טחון
-טושונקה בשר לבן 340
-סרדינים אורטיז בשמן
-פילה ברמונדי 7-9 בוו
-שווארמה עגל טבעונית עתיד ירוק 350 גרם
-פילה לברק ללא עור יח
-כנפיים עוף טרי תפ
-ראש כבש מחפוד
-קציצות דגים דג טוב
-קבב בקר קהילות 500 גרם
-מול טרי
-סטייקונים 400 גרם
-מאסל קוביות ציר בקר 105 גרם
-ביצי דג חדקן מומלחים
-תבליני טעם וריח הל טחון
-שווארמה הודו ארוז טר
-פילה עגל טרי תוצרת
-שניצל עוף אמיתי עם
-אסאדו פרימיום ללא עצ
-נקניקיות עוף 1 ק אסאדור
-ירכי עוף טרי ארוז עצמי
-פילה סלמון טרי ללא
-פלט אירון סטייק אנגו
-המבורגר ריב אנטריקוט
-דג קרס זהוב ברוטב שמנת חמוצה 250 גרם
-סטייק פרגית עוף טרי
-עוף טוב קציצות עוף
-פילה אנשובי
-שניצלוני עוף
-שווארמה ריב אנטריקוט 300
-נקניקיות הודו חריפות
-שיפודי עוף מגשים
-טבעות פילה עגל טרי
-אסאדו ללא עצם טרי אד
-שוקיים הודו טרי נקב
-שיפודי אנטריקוט עגל
-מיני המבורגר עם כבש 400 גרם זילבר
+מנות פילה סלמון ללא
+המבורגר בקר 400 גרם
+אנטריקוט מתובל
+נקניקיות צ`וריסוס 700 גר`נתח קצבים חלק
+שניצלוני גן חיות 600
+הודו אווז פרימיום זוגלובק
+אסאדו כבש מחפוד טרי
+צלי מוןכשר לאס
+כתף ע.ע מחפוד טרי
+לחמניית המבורגר
+בשר צלעות אונטריב עד"ח
+חדש ויסקאס פאוץ' עוף ג'לי 85 גרם (302862)
+חילבה טחון
+לברק נקי טרי במגשית
+פרגית עוף לתנור עם עצם טרי
+רולדה הודו אדום מעובד ארוז בד"ץ
+נקניקיות צרקסקייה מניה
+סרדינים בשמן 240 גרם TASTE OF RIGA
+כנפיים בצילי מתוק
+עצמות עגל עם מוח
+בשר מס 10 צוואר בקר
+נקניקיות עוף טוב עטר
+פנסי פיסט גרילד סלמון
+אגרול במילוי עוף
+כתף מח. טרי
+מחפוד זוג ח.הודו ועוף 300+ח.ברביקיו 300
+טירת צבי נקניקיות עוף טרי 1 ק״ג
+כיסוני פרימיום בקר
+מארז המבורגר בריוש
+זנב הודו טרי
+נקניקיות אוסטריות מצוננות 600 גרם
+סרדינים במים 125 גרם
+נקניקיות לבירה אריזה
+כיסוני בשר בקר 1.5 ק״ג
+כתף טלה טרי ישראלי
+שיפודי פרגית עוף לולו
+סטייק אנטריקוט אנגוס
+פרגיות עוף טרי[קצביה]
+עראיס קבב חלק ללא גל
+בשר מס 3
 
 === 🥗 מעדניה וסלטים (דגימה) ===
-חומוס קטן 700 גרם יו
-נקניק פיקולו יבש
-עץ מבוקע למדורה רויאל 25 ליטר
-מלפפון במלח 7-9 קבוצת יבנה 560 גרם
-סלמי פלס ללא חזיר של
-זיתים ירוקים סורי מובקע
-מוסקובסקיה חי
-אסלי חומוס ביתי
-סלופי גו' צ'יפוטלה חריף
-פסטרמה רומנית מעושנת
-מלפפון במלח יבנה 10-12
-חמוצים סיני אסלי 400
-פסטרמה דבש חרמון
-חומוס חלק דליקטס
-פילה מקרל בשמן זית
-נקניק סלמי סרוולט 25
-זיתים ירוקים קלמטה
-מארז מיני לייט חמוציות
-גרגירי חומוס מסעדות יכין 550 גרם
-מלפפון בחומץ 18-25 קבוצת יבנה 560 גרם
-מלפפונים בחומץ עם פלפל מתוק ושמיר 650 גרם
-פסטרמה גולן
-פסטרמה גולן הודו מעו
-VALDAY עגבניות בחומץ 660 גרם
-מטבוחה חגיגה של ירקו
-מרבה סלים קרקר עם זיתים 175 גרם
-שפרוטים מעושנים בשמן זית
-זית יווני ירוק ענק 7
-כדורי פלאפל צנעני 60
-פסטרמה של פעם הוד מע
-נקניק סרוולט שלם
-סחוג אדום 250 גרם בקב
-סלט ירקות עם קישואים 460 גרם SEMI
-חומוס מסעדה
-קורנביף מעושן ספישלס
-סלט חציל קלוי
-פסטרמה הודו רומנית
-סלט טורקי 250 גרם המסעדה
-דוקטורסקיה חצי
-דג קראס מעושן במשקל
+חמוציות בסירופ קל 40
+מלפפון חמוץ קורנישון פרוס 580 גרם מחנה
+פילה הרינג כבוש 240
+זית מרוקאי במשקל
+נקניק פסטרמה כפרית
+פילה הרינג אדום חתוך
+אחלה חומוס
+חומוס עם חריף המטבח של אמא 600 גרם
+פסטרמה ונקניק-קצוות משקל
+מלפפון בחומץ 18-25 5
+לבני פחם עצי זית 3 ק״ג
+סחוג ביתי
+בייקון אנגלי
+זיתים ירוקים בינוני 560 גרם
+קורנישון עדין בחומץ
+סלט בטטה בצ'ילי וסילאן
+דג רינגו מעושנת
+קנקרס מעושן במשקל מניה
+סלט חציל רומני
+דובדבנים חמוצים
+נקניק רוסקי סרוולט
+סוכריות מנטוס פופינס טעם פירות חמוצים
+פסטרמה הודו מעושנת
+חמוצים בסגנון סיני 4
+וירזקה חי פרוס 200 גרם
+טורשי ירקות כבושים 3
+זית סנטה 500 גרם
+סלט חציל במיונז 400 גרם
+חומוס אחלה 9%
+איטלינסקיה חי פרוס
+פילה הרינג בואקום 20
+הרץ אפוי
+חמוצים בטעם ביתי
+שלישיית גרגירי חומוס
+נקניק חי פפרוני 220
+פסטרמה הודו בדבש יחי
+קבנוס בקר איטלקי 200 גרם
+נקניק סלמי בטעם חמוצ
+פסטרמה הודו מעושנתטירת צבי
+סלט דג סלומון נורבגי ק"ג
 
 === 🍞 מאפייה ומאפים (דגימה) ===
-פירורי לחם 800 גרם מנטיני
-סלים דליס פריכיות תירס עגבניות ועשבי תיבול 123.5
-לחם מלא בטעם
-עוגת ספוליאטלה
-לחם מחמצת אגוז+צימוק 550 גרם
-עוגת מוס רוזה 550 גרם
-פיתות 100% קמח כוסמין מלא 6 יחידות
-עוגת רולדה תות 300 גרם
-עוגת מאפין שוקו 550 גרם
-לחם שיפון 800 גרם KANELI
-חצי בגט כפרי
-לחמניות בריוש שלישיי
-צנימים עם צימוקים 250 גרם POSOLSKIE
-בייגל שמיניות גדול
-בורקס גבינה ינון 800
-סמנצ'אטו לחם מחמצת מחיטת דורום
-רולדה במילוי קרם וניל דובדבן סויס רול 175
-לחם קוביות 100% כוסמ
-חלה חשופה קלועה "אנג
-מארז 5 שליש בגט
-עוגת וופל חלב מרוכז מבושל מארי גולד 220 גרם
-מארז 8 לחמניות אצבע
-לחם שיפון עם דבש 500
-לחם זרעי חמניה
-פריכיות אורז מלא תירס
-טימס- לחמניות בריוש לנקניקייה קלאסי 250 גרם
-עוגה בחושה שיש שוקול
-כמו לחם ללא גלוטן
-שטרודל תפוחים
-לחם פרנה מרוקאי מסור
-תבנית עוגה גבוהה פוד
-פירורי חלה סדרת פריכ
-כנאפה מאפה בצק שערות
-לחם שיפון וחיטה מלא אגוזים וצימוקים 600 גרם
-קרקר זהב מארז
-עוגת שיר ריזיק 450 גרם
-גריסיני קלאסי האופה
-פירורי לחם לבנים 1
-לחם דגנים קל מרובע
-בונזור חלה קלועה מקמ
+טורטיה חיטה 90 גרם A
+לחם פשתן עם טחינה 45
+שטרודל גבינה 500 גרם
+מאפינס גדול יום הולדת גדול- 20 יחידות
+עלי טורטייה מקמח מלא 360 גרם האופה
+חלת קונדיטוריה קוילי
+אנטונלי-קרואסון תות 250 גרם
+חלה עגולה פותח את ידיך
+עוגת נפולאון 830 גרם
+בריוש חלבה פיסטוק 60
+לחם עם סובין
+טורטיות ענקיות
+קריט קרקר דק קינואה וציה - שקית 150 גרם
+עוגת מאפין תפוז 550 גרם
+עוגת סלסה עגולה 18
+פת פריכה מקמח שיפון
+רולדה רד וולווט קולי
+צנימי באגט בטעם גבינ
+צנימים בטעם דג סלמון
+קדאיף שערות בצק 450 גרם
+קינוח בונזור פירות
+פריכיות אורז דקיקות 140 גרם פשקס
+6 לחמניות דגנים
+חלה רגילה בונז'ור
+בזגלוטן-לחם דגנים ללא גלוטן לל"ס 160 גרם
+לחם מחמצת אגוזים 550 גרם
+כריך מחמצת/חצי כריך
+עוגה בחושה כשל""פ"
+מאפה יווני מבצק פילו
+מארז זוג עוגת ביסקוויטים עדן
+בורקס תפוא רמי לוי 8
+מיני קוראסון
+לחמניית קוראסול דגנים/לבן
+עוגת דבש שקדים 450 גרם
+עוגת קרנץ 500 גרם - הזהב
+לחם מחמצת טוסקאני דגנים (ברקוד קצר 4004)
+צנימים פרג 420 גרם
+עבאדי קרקרס
+קרקרים קינואה ללא גלוטן קראנץ פיט 100 גרם
+לחם טוסט כוסמין
 
 === 🧊 קפואים (דגימה) ===
-מול מבושל קפוא טבעי 454 גרם
-בלינצ'ס
-עצמות מח פרוס קפוא
-חמישיית פופ ארטיק סוכריות
-תות שדה קפוא בסט פרו
-גלידה בטעם וניל בציפוי שוקולד
-יולו גלידה
-בן אנד גריס
-בן אנד גריס גלידת צאבי צאבי 500 מ״ל
-מאגדת סולרו פירות טרופים 354 גרם
-עוף מחולק קפוא גלאט
-שיפודי פרגית קפואים
-אנרג'י פירכיות פיצה
-הקבב של שישקו קפוא
-גחנון בון בייקרי 1.2
-מיקס פירות קפואים
-גביעי גלידה "יש" 30 יחידות
-קינוחי גלידה פרח 8
-באונטי גלידה חמישייה
-גלידת שוקולד עם אגוז
-שעועית ירוקה מוקפאת/.מילוטל./
-פיצה מרגריטה מוצרלה
-מאגדת קטקטים אננס ענבים דובדבן 10 יחידות
-גלידת וניל צרפתי חלבי
-גלידה פלומביר שמנת
-כיסונים בשר סיבירסקי 1 ק״ג
-מאגדת סוכריות חמוצות
-גחנון ללא גלוטן 450 גרם
-רוזה מגנום 1.5 אימפר
-צלי כתף עגל קפוא
-בשר אסאדו פרוס קפוא
-כיסונים קרפלך בקר ולבן 1 ק״ג
-עצמות מח פרוסות קפוא
-שעועית שלמה מוקפאת
-גחנון אפוי נורית עבו
-בצק עוגיות גלידה
-מנגו מוקפא
-סטייק סלמון קפוא
-טילון בטעם פאי לימון ושוקולד
-קובה חמסי
+לקקן ארטיק פירות 8 ג'*20 יחידות מעולה
+מארז דאבל יין מגנום
+כרגיל פיתות קפואות ( 4 יח')
+מאפה טורקי קפוא
+פילה אמנון קפוא-ללא
+סטייק פרגיות עוף ארוז קפוא שופרא
+יכין פטרוזילה בריאבוע - קוביות פטרוזילה קצוצה מוקפאת
+לה פרוטה גלידה
+ארטיק לימון יחידה
+שלגון בן & ג'ריס סולטד קרמל בראוני
+שוקיים עוף קפוא ארוז מהודר
+פראנוי פטל מוקפא מ.שוקולד לבן ומריר 150
+פסק זמן מאגדת רביעיה 180 גרם
+ארטיק אננס פסיפלורה ומנגו תמרה
+פילה אמנון קפוא ללא עור קהילות
+חזה פרגית קפוא
+אוכמניות 300 גרם קפוא
+גלידת שמנת משובחת PLOMBIR NO1 וניל פיינט
+גלידת שמנת בטעם מייפל עם אגוז מלך מקורמ פיינט 310 גרם (DADU(
+וופל בלגי אפוי קפוא
+נתחי פילה סלמון קפוא
+אצבעות אנטריקוט בקר חלק חתם סופר קפוא
+מאגדת גלידת שמנת משובחת XCREAM דאבל שוקולד אגוזים
+שלגון בצורת אפרסק 75
+פילה סלמון קפוא עת-ר
+צ'יפס פלחים 1 ק״ג
+שלגון שרבט במילוי אפרסק מנגו בציפוי קרח דה פרודה 8
+גלידת לה קרמריה באבל
+שניצל עוף מחפוד קפוא
+סיר ג'חנון/קובנה
+גלידה שלגון תות שדה 145 גרם
+פטל קפוא בציפוי שוקולד לבן ושוקולד חלב 140 גרם(16)
+טילון יולו שוקולד נוגט
+צ'יפס בטטה 500 גרם
+גלידת מסטיק וניל
+שוקיים פטם קפוא לולו
+גרון הודיות קפוא ארוז לנדא
+קוביות מנגו מוקפאות 300
+פרגיות עוף קפוא ארוז
+צ'יפס אמריקאי - טוגני תפוחי אדמה מוקפאים בחיתוך דק
 
 === 🥫 מזון יבש ומזווה (דגימה) ===
-פרכיות כוסמת דקות גורמה
-אטריות ראמן סובה PRO
-פסטה ספגטי מס.3 500 גרם Agnesi
-האופה - קמח לחם ללא צורך בניפוי 1 ק״ג
-סוכרזית מצמח הסטיוויה נוזל 220 מ״ל
-קמח שיפון 1 ק״ג BILA TSERKVA
-מחית תפוח עץ ואגס
-תרסיס שמן זית
-שמן קנולה תומר 1 ליטר
-פול גדול 500 גרם רמי
-שמן ארומטי-נרולי בחוחובה
-לינגוויני מקמח כוסמין מלא אורגני 500 גרם
-טונה אלבקור פרוס קפו
-שמן אבוקדו כרם בכביש
-תערובת מרק בריאות 400
-שמן זית לצינו 750 מ״ל ארץ גשור
-סוכר חום דמררה ארומת
-תערובת פלפל צומה טריפוליטאית 140 גרם
-תמצית בטעם וניל 50 מ״ל
-ליגורי- ספגטי מספר 3
-אורז
-רוסט טונה מפולפל
-שמן זית פישולין גהשא
-תמצית וניל מדאגסקאר בורבון 60 מ״ל
-שמן תינוקות סופטקר 5
-נודלס בטעם עוף יוחננ
-גריסי חיטה פולטבסקיה
-נודלס בינוני 400 גרם FU
-פריכוני אורז מלא משו
-מנה חמה ווק אורז בטע
-תערובות אורז /מרקאש/חמוציות /ים תיכוני
-שעועית ברוטב עגבניות היינץ 400 גרם
-מרק עוף אמיתי פחות נתרן 400 גרם
-רסק תפוחים 4*113 ב.יהודה
-קוסקוס עגבניות פיקנטי
-יאמיס עם קמח מלא
-פתיתים אפויים קוסקוס 500 גרם
-פנסי פיסט שימורי חתו
-פסטה דיטאליני ללא גל
-תערובת לתיבול פלפל
+כוסמת 1 ק״ג שורש
+נבד דג שיבוט מעושן במיץ טבעי
+אטריות קמח תירס אורז
+תערובת בריאות במשקל
+פילה אנשובי שמן זית
+פסטה פייבר קרניים גו
+מרקיות נוצץ פנינה מעולה 10 יחידות
+פו מצרי/אפונה קלויה שקיל
+סטיביה
+פותחן שימורים פרפר
+ניוקי ללא גלוטן 400 גרם
+שעועית תאילנדית לובי
+חמוציות ללא סוכר לבן שקיל
+100 מרקיות
+פסטה פרפלה
+תבשיל הודי דאל תרד 300 גרם
+טורטיה קמח כוסמין 8*40 גרם
+סוכריה בטעם תות ללא
+שטיבל קמח שיפון מלא 7 ללא ניפוי 1 ק״ג
+קמח חיטת כוסמין מלא
+שעועית אדומה 1 ק״ג
+טונה פרי גליל במים
+אורז ארבוריו לריזוטו
+פול אגיס יום בנות
+תבשיל אורז בסגנון ספרדי
+שימורי אפונה ירוקה
+שעועית אפויה מנומרת
+טונה ספרדית בשמן זית
+סודה לשתייה 150 גרם צנצנת
+שימורי אפונה ירוקה 420 גרם NEZHIN
+פסטה מקרוני 500 גרם
+פפרדלה כוסמין אורגני אלב גולד 500 גרם
+פסטה ראדיאטורי גרפולו 500 גרם
+תערובת כאפס הרבס פרי
+מרקיות מתכלות מקנה סוכר זהב -אר' 20
+גולון-טוסטדה ביסקויט ללא תוספת סוכר 350
+מרק מינסטרונה אורגני אקטיבוס 400 גרם
+שעועית לבנה ברוטב עגבניות 560 גרם יכין
+גריסי חיטה 650 גרם
+אורז יסמין 1 ק״ג RIZELLE
 
 === 🧂 תבלינים, רטבים וממרחים (דגימה) ===
-תבליני טעם וריח פפריקה מתוקה קטן
-לפרגיות
-ממרח שומשום עם סילאן
-חתיכות פילה הרינג מלוח מצונן תבלין 260 גרם
-מארז ציטוס טעם קטשופ כאפה 10 * 20 גרם
-קונפיטורה משמש 340 גרם-צנצנת
-רוטב ויניגרט אסייתי
-חטיפי קרקר עם מלח 300 גרם
-נתחי פילה טונה מעושנת במי מלח 160 גרם
-וולדן פארמס רוטב קיסר 355 מ״ל
-מלח לימון 200 גרם בקופ
-קונפיטורה טיפטרי תות
-כוסברה טחונה 80 גרם
-ממרח בהשראת בייגלה קראנץ
-רוטב צילי מתוק מנה אסייאתי 700 מ״ל מ.שף
-עוגת קצפת בטעם ריבת חלב וקוקוס
-רוטב ברווז ליברס 36
-שמן חרדל כבישה קרה 7
-דבש 10% תוספת 385 גרם יד מרדכי
-דבש קטן
-ציפורן שלם מיה 40 גרם
-מגיק תערובת תיבול ללא מלח 141.8 גרם
+תבלין להמלחת סלמון 3
+קונפיטורה דובדבנים 380 גרם
 שקדי מרק 400 גרם MONRO
-טונה במי מלח 140*4 גרם
-רוטב עגבניות נפוליטה
-דוריטוס רוטב דיפ שמנת ועירית שום 300 גרם
-רוטב להמבורגר לחיץ מאסטר שף 504 גרם
-רוטב פיצה ויטה
+צבר טחינה לבנונית
+רוטב לסלט חרדל ודבש
+ריבה תות ללת"ס 280 גרם שווארטאו
+רוטב גנרל טאו 425 גרם
+רוטב ברביקיו עם דבש
+סילאן טבעי שקדיה 900
+תבלין חמלי סונלי
+קטשופ העמק
+ממרח זיתים ירוקים
+רוטב עגבניות לפיצה 400 גרם יכין
+פרו מייפל
+גק דניאלס רוטב ברביקיו 533 גרם
+פפריקה מתוקה 250 גרם
+עוגיות חמאה ממולאות ריבת תות שדה 240 גרם
+חרדל דיגון גרעינים 350 גרם ריין דיז`ון
+חומץ תפוחים 1 ליטר
+ריבה פטל רוסמן
 דגנים מלאים תלמה דבש ושקדים
-טריאקי קוג'י 340 מ״ל
-ממרח שומשום בטעם שוקולד ללא תוספת סוכר 400 גרם
-פלחי מרמלדה לימון תפ
-RATIBOR קונפיטורת דובדנים 50% פרי 350 גרם
-ממרח קינדר
-מיונז 500 גרם MARCELLO
-תחתיות ארטישוק במי מלח בית השיטה 390 גרם
-תבלין גאורגי זעפרן
-רוטב עגבניות לפסטה קלאסי פומודורו 350 גרם
-ריבת פטל שחור 395 גרם
-ממרח לורפק ללא תוספת
+מלח ים בינוני 400 גרם
+בלינצס במילוי ממרח נוטלה 400 גרם
+רוטב ברביקיו 250 מ״ל
+קנור רוטב פסטה נפוליטנה
+מיונז אמיתי הלמנס (789 גרם)
+ריבת דובדבנים מבושלים בסוכר 550 גרם - EJ
+תבלין להמלחת סלמון 1
+רוטב צימיצורי 230 גרם UNIDAN
+רוטב מיונז שמנת ושום
+חרדל
+רוטב טטרי 385 גרם
+שוקולד אוורירי ריבת חלב
+מיונז אמיתי תלמה 500 גרם
+שומשום מלא אורגני 30
+קונפיטורת פטל פוסולס
+רוטב אלף האיים 375 גרם SPILVA
+כמון בשקית מיה 150 גרם
+רוטב תיבול בטעם פטרי
+רוטב עגבניות עם פלפל צילי ארביאטה 400 גרם
 
 === 🌾 דגני בוקר ושיבולת שועל (דגימה) ===
-דגני בוקר פרוטי פבלס
-גרנולה 1 ק״ג פקאן
-כריות בלאק
-גרנולה ממותקת בסילאן 500 גרם
-דגני בוקר לאקי צ'ארמס
-קורנפלקס ללת"ס אורגני הרדוף 375 גרם
-חטיף דגנים בוטנים מלוחים
-גרנולה כרם עשירה 444
-גרנולה 25% חלבון קלאסית שקד תבור 300 גרם
-גרנולה אגוזים 350 גרם
-גרנולה שיבולת שועל מלאה ופירות דגש 250 גרם
-דגני בוקר בטעם תות 5
-חטיף גרנולה שוקולד ציפס מייד גוד 120 גרם
-נייטשר בוסט חטיף שיבולת שועל ושוקולד 5*42 גרם
-כריות מיקס 750
-קוואקר עבה 1 ק״ג יוחנ
-ציריוס שיבולת שועל
-קוקומן כדורים פחות סוכר 375 גרם בד״ץ
-קורנפלקס 750 גרם
-קוואקר שיבולת שועל ללא גלוטן
-פיטנס שקדים ודבש
-פיטנס חטיפי פריכיות שוקולד מריר 84 גרם
-פיטנס דגנים
-גרנולה רפאלס פרו חלב
-צדפי דגנים שיבולת שועל שוקולד אורגני 375 גרם
-גרנולה קינמון+תפוע 4
-כריות כשל""פ תלמה"
-פיטנס פריכיות גדולות מצופות שוקולד
-דגני בוקר קינמון בייטס
-חטיף דגנים פירות אקזוטים
-מוזלי אגוזים רמי לוי
-לבבות קראנץ' הידרופו
-קראנץ חלבה שוקולד בן
-פיטנס פריכיות שוקולד כשל"פ
-סובין פישתן 3 200 גרם
+LIZIS גרנולה חלבון שוקולד ובוטנים 350 גרם
+דגני בוקר גנרל מילס
+קראנץ צדפים בטעם שוקולד 450 גרם
+דגני בוקר נוגט סוויטאנגו 330 מ״ל
+קוואקר עדין אלפא 500
+נשנושים פלוס חטיף+שיבולת שועל עגבניות ופלפלים 200 גרם
+קוקומן
+דגני בוקר טבעות קקאו 155
+דייסה שיבולת שועל עם בננה ותות שדה 200 גרם
+פתיתי שיבולת שועל מס
+דגני בוקר האני נאט ציריוס פרווה 500 גרם
+פיטנס קרקר דק PROFIBER בתוספת צ'יה 140 גרם
+קראנץ שוקולד חלבה 500 גרם אנטקוביץ
+קוואקר עבה אורגני 500 גרם
+דגני בוקר ציקס שוקול
+המיניונים נייטשר בוסט חטיף שיבולת שועל
+כריות בטעמים במילוי קרם שוקולד פאדג' 348 גרם
+פתיתי שיבולת שועל מי
+דייסת שיבולת שועל חמוציות וצ'י
+מיקסים קורנפלקס שוקולד חלב ללא גלוטן 55 גרם
+קורנפלקס ללא גלוטן 500 גרם תוצרת
+מן עוגיות גרנולה ללתס 200 גרם רוקחמן
+נקנקיות קראנץ טרי ארוז 1 ק״ג מחפוד
+דגני בוקר פרוטי פבלס 311 גרם
+דגני בוקר קינמון
+גרנולה אגוזי לוז וקינמון 450 גרם שקד תבור
+דייסה בטעם וניל בילווד
+קראנץ במבה מתוקה 100 גרם
+מיאסי קראנץ
+פיטנס פריכיות דקות תירס ואורז שחור
+גרנולה פרימיום זארוב
+מארז כריות פלדה דיש מטיק 2 יחידות
+קראנץ' שוקולד ליבת נוגט
+דייסת שיבולת שועל דו
 קוקומן שוקו בננה
-דגני בוקר צ'יריוס
-ארוחת שיבולת שועל וקינואהמטרנה
-טודיי גרנולה חלבון ונטיפי שוקולד 280 גרם
-שופרייט דייסת שיבולת שועל תפוח קינמון 350 גרם
+חטיף דגנים
+האופה גרנולה עם פירות מיובשים
+כריות יפניות - 6 יחידות
+NOT MILK שיבולת שועל 18% ליטר אלפרו
+חטיף דגני בוקר Lion בטעם קרמל ושוקולד על קרם חלב
 
 === 🌱 בריאות, טבע וחלבון (דגימה) ===
-חטיף חלבון קפה ושוקולד נייטשר ואלי 160 גרם
-בוטנים מסוכרים
-פיצוחיות שקופות 100
-קמח שקדים מיה 500 גרם
-BOOST קולגן חומצה היאלרונית אבקה 30 יחידות
-שקד טבעי 200 גרם נספ
-חטיף חלבון קראנץ' בראוניז
-מטבעות מרסי שקד פרוס
-אסטר Cׁ500 מג (60) בדצ אלטמן
-פרוטאין פרו-חטיף חלבון טבעוני פיסטוק 55 גרם
-פקאן מצופה שוקו.מריר 100 גרם
-קמח כוסמין מלא סוגת
-גרעיני חמניות מרטין ללא מלח 200 גרם
-צנים פירות יבשים ללא
-ריזס במילוי חמאת בוטנים
-חטיף חלבון נוגו בננה
-צימוקים גמבו 200 גרם
-עוגיות פיצוחים בריאו
-בוטנים קלוים
-רעמת האריה הריסיום 60 כמוסות
-REESES קרם בוטנים וקקאו
-בוטנים קלויים ענק בוטנת 250 גרם
-פיסטוק מקולף 220 גרם
-שקד גפרורים ארוז 350
-אגוזי קשיו קלויים שק
-שקד קלוי בקליפה
-ספירולינה קפואה 150
-אגוזים קלופים 250 גרם ששון הקולה
-בוטנים מצופים בטעמי
-קנדיפרו 10 60 כמוסות
-חטיף חלבון פראוד בייטס שוקולד חלב
-ברברין נאנו ליפוזומלי נוטריקר 60 כמוסות
-מטבעות קשיו ושומשום
-קשיות ג'לי 300 גרם
-קשיו רפאלו 180 גרם
-TRIOMAG מגנזיום סופהרב 60 כמוסות
-קולגן אקספרט ק.יום 50 מ״ל
-משקה חלבון 500 מ״ל בור
-צימוק מצופה שוקו.חלב 100 גרם
-נוגט תות פיסטוק וקקא
+כמוסות מאקה ספירולינה
+פקאן / קשיו בטעמים
+קמח כוסמין מלא עתיד ירוק 1 ק״ג
+פאנטונה טימס צימוקים
+טבלת היידי גראנדור פיסטוק 80 גרם
+ברזל קומפורט 30 כשר
+אלסבון קידס מולטי ויטמין 1 ליטר
+דרומה שקדים מולבנים טחונים 400 גרם
+the baby line
+צימוק בהיר גדול במשק
+פיסטוק קלוף שקיל
+מאגדת אול אין חטיף חלבון סופט קרם עוגיות
+אבקת חלבון ס. אפקט קפה 2 ק״ג
+אלפרו שוקלד שקד
+אסטר סי קומפלקס 1000 מ`ג
+שקד מולבן פרוס
+מג'דרה קינואה אורגנית 500 גרם
+פקאן לוטוס
+אגוזי קשיו ענק קלוי
+אגוז הכפר אגוזי לוז מצופים בעוגיות
+אגוז מקדמיה כרם 200
+זרעי ציה 700 גרם
+D&K ויטמין סופהרב 30 כמוסות
+קריספי זרעי פשתן 200
+קמח כוסמין מלא - נטחן מגרעיני כוסמין שלמים
+מגנזיום 520 60 כמוסות
+בוטן אמריקאי 150 גרם
+מגולגלות כוסמין פירות יבשים 250 גרם
+אגוזים קלופים תפזורת
+חומצה פולית טבעית BI
+אגוז הכפר שקדים משובבים
+פרוביוטיקה 55 מילארד
+M&M חמאת בוטנים
+זרעים פטרוזיליה
+גרעיני חמניות אורגנים 300 גרם הרדוף
+רגיעון יום הדס 30 טבליות
+בוטנים קלויים 300 גרם ששון הקלה
+ויטמין B12 מתילקובלאמין 120 טבליות
+גרעיני חמניה קלויים 400 גרם ששון הקולה
+זרעים ברוקולי
 
 === 🥣 חטיפים ומתוקים (דגימה) ===
-בוקסי מסטיק לימון
-JOYA 500 שוקולד אגוז
-פופקורן בטעם חמאה 65
-שוק אווז ארוז
-מילקה טיפות גדול
-וופל קרמו קרם שוקולד
-חטיף אורז קרבונרה 100 גרם
-שוקולד לבן שווצרי דא
-מנטוס מנטה לל"ס 21 גרם Clean Breath
-ביסקוויט סנדוויץ
-סוכריות סקיטלס חמוץ
-חטיפי טוויקס
-שוקולד מילקה
-מסטיק צופה
-בלון מיילר 26 לב סוכ
-מסטיק בזוקה
-עוגיות שוקולד ציפס חמוציות במרקם רך
-שוקולד מריר עם חתיכות תפוז באצי 85 גרם
-עוגיות ממולאות שטרודל 500 גרם
-עוגיות קוקוס כשר לפסח
-סוכריות גלי בטעם תות
-וניל עוגיות פרווה
-חטיף טורטינה לבן 21
-ציפס פופ מלח ים
-דובשניות רמי לוי 350
-מארז שלישיית סופלה שוקולד
-חטיף גבינה שוקולד בצ
-פרו קראנצ פצפוץ שוקולד מריר 178 גרם
-לחמניה מתוקה עם פיצפוצי שוקולד
-שוקולד מריר חלבי 36 גרם
-דוריטוס שווארמה 185
-חטיף בצק עלים במילוי
-חטיף נובילוס בטעם סט
-עוגיות אלפחורס בן עמ
-בונבוניירה אסורטי פרסטיז 286 גרם
-חטיף נאצוס הוטפופ בסגנון מקסיקני 322 גרם
-רושן סוכריות ג`לי"בוני בוני פרוט יער, 200 גרם
-עוגיות מיני קוקיס שוקולד
-בונבוניירה רגוסה פרי
-עוגיות אוראו מיני בכוס 115 גרם
+חטיף גבינה עם הפתעה
+שוקולד מריר 80% טראפ
+ABK-בונבונירה גוליבר 125 גרם שוקולד חלב
+עוגיות ללא סוכר טיבו
+בייגלה מקלות+מלח 350 גרם
+שוקולד ריטר ספורט חלב ושברי בוטנים 100 גרם
+טופי ממולא פירות 450
+נטיפים בטעם שוקולד 250 גרם
+חטיף אגוזים משמש וחלבון ללא גלוטן GFREE
+שוקולד רוזמרי קידס 100 גרם
+יוגטה מרשמלו מגולגל
+סוכריות פירות יער ללא סוכר 80 גרם
+סוכריות קופוצות ברבי
+ביצת הפתעה ענקית עין 1/12 (6) מונסטר 60 גרם
+מילקה עוגיות שוקו ציפס
+חטיף גבינה לבנה דובד
+סוכריות ספריי בטעמים
+NEVA פסטילה וניל דו שיכבתי עם מרמלד 200 גרם
+ממתק חלווה מצופה צמק
+חטיף שוקולד
+שוקולד חלב עם מילוי קרם בטעם תות שדה-פנה קוטה
+גומי תות 200 גרם מחנה יהודה
+עוגיות שושנים 300 גרם
+מארז סוכריות על מקל סמי הכבאי
+ממתקים מוקצפים עם מנ
+עוגיות כעכים קקאו 50
+פופפולי פופקורן 240
+וופל ללא גלוטן
+חטיף תפוחי אדמה בטעם סרירצה קאברד ברידג 170 גרם
+דינוזאור עם סוכריות
+חטיף שוקולד חלב עם מילוי קרם בוטנים רושן
+לבבות שוקולד חלב במילוי אגוזים
+מנטוס ביג בבקבוק מעוגל בטעם אבטיח 90 גרם
+עוגיות גבינת קשקבל
+סוכריות ג'לי בטעם פירות 351 גרם רושן JELLY
+עוגיות אוזני פיל ברא
+פרלינים מילאנו 153 גרם טוסקניני
+שוק מריר 74% ל.ת.ס עם סטיביה 100 גרם
+ביסקוויט גולון מריה
+טבלאות שוקולד דואו
 
 === ☕ משקאות (דגימה) ===
-יין אטא קברנה פרנק 7
-יין תשבי שרדונה ס.רז
-וויסקי מאנקי שולדר 700 מ''ל
-קפסולות לקפה סטארבקס BREAKFAST BLEN
-שייק פירות ספרינג
-תה שחור בניחוח וניל
-משקה בטעם אבטיח
-נקטרינה לבנה
-מונסטר קר
-לאטה קר
-פריגת-קנקל 1.5 ליטר ענבים
-יין רוזה אקלא דה דיא
-קוקטייל פיצה בונז'ור
-פיליפ בושארד - שבלי בורגון 750 מ״ל
-יין לה בלה אנגל גוור
-משקה צ'יה בטעם מנגו
-תה ליקוריץ וקנמון 20
-וודקה חורטיצה סילבר
-תה גרינפילד כמומיל דבש 1/25 שקיקים 37.5
-בירה בלגית צירי צוף
-גולדסטאר פח
-ליקר בננה
-קפה פולים קרמה דוידו
-קפה גייקובס קרוננג
-קפה קלוי שחור גיוקיי סיגנון איטלקי 100 גרם
-משקה מוגז בטעם רימונים 1.5 ליטר
-נקטר תפוז גזר
-יין לאון באייר פינו בלאנק 750 מ״ל
-קוואס טאראס 1.5 ליטר
-יין אדום יבש סופריור
-יין פט נט רזרב 750
-משקה תותי פרוטי
-מיץ סוצני עגבניות 1 ליטר
-יין קונטי זקה - טרה פורטה, פרימיטיבו 750
-יין ספיישל רזרב קברנ
-יין באנרו
-ספרייט פחית
-VINEGAR חומץ יין לבן 6% 500 מ״ל
-שמפניה טוסקאן
-תה אחמד אינגליש ברק 100 שקיות
+כוס יין עם רגל 100
+בירה שנדי, בירה בטעם אפרסק, מארז שישייה, 330 מ''ל
+פפסי בקבוק 250 מל- בודד
+ספרייט זירו קלאסי 35
+יין צלו מאסטרו פרימי
+לה בלה אנג'ל פינו גרי
+וויסקי גריינגסטון סי
+תה ירוק 20 שקיקים
+תחליב גוף אפקטיב קר ד"ר פישר 700 מ״ל FAST ABSORBING
+קוואס דרבנסקי מסונן
+יין לבן מבעבע בטעם אפרסק כרמל ספארקלינג באזז 750 מ״ל
+שישיית בירה "קוניג סטאדטר" 5% 500*6 מ״ל
+יין פלוריובו מרסלה 7
+משקה טופי קרמל
+יין תשבי כחול לבן
+בירה פלוריס בהירה דו
+ויסקי בארקליס 700 מ״ל
+יין שאטו לה ריגאן רו
+אר סי פרי קולה ללס 1.5 ליטר
+תה שחור ארל גריי
+יין שיראז רזרב 2009
+נר פחית גדול
+מיץ תפוח סחוט
+בריטוויק ג'ינג'ר אייל מוגז 200 מ״ל
+סיידר מלון
+RC קולה NO SUGAR 1.5
+אורנגבום פרימיום סופר סטרונג 10% 500 מ״ל
+פיקדון 0.30
+הובגובלין אי.פי.איי 500 מ״ל
+משקה תנובה GO אלטרנטיב בטעם עוגיות 340 מ״ל
+מים 1.5 ליטר בטעם ענבים שוופס
+גוש עציון האלון הבודד שנין בלאן 750
+קפה טורקי 100 גרם שלישי
+משקה גזוז בטעם פירוט
+משקה כהלי סוגו פונגו מנגו פסיפלורה 350
+יין ויוניה גוורצטרמי
+אקס אל משקה אנרגיה
+גין באריסטר אורנג מתובל 43% 700 מ״ל
+קפה נמס מיובש בהקפאה בטעם אגוזי לוז מנות
+יין גי פי שנה קברנה
 
 === 🧹 חומרי ניקוי ותחזוקת הבית (דגימה) ===
-תרסיס לניקוי אמבטיה 500 מ״ל ECOVER
-אגקס נוזל רצפות
-מצית קליפר
-נוזל כלים סנו ספארק ללא בושם וצבע 1 ליטר
-רפידת ספוג לנעליים
-קפסולות לכביסה לנור 10 יחידות
-נוזל מבושם טאצ
-מגבות מטבח אסותא שיש
-מפיץ ריח ביתי
-פוליבוי מטלית כס
-ספוג הפלא
-נוזל כביסה מאמי קר 2
-אסטוניש מרסס משמיד עובש
-אסטוניש למקלחון
-מגבוני אוקונומיקה סנט מוריץ
-אבקת כביסה 6 ק FLOW
-ספוג רחצה חצי מסאג 1 יחי
-מבריקל הפלא ספוג נירוסטה 3 יחידות
-דזיטול חיטוי נעליים מפטריות חיידקים
-צמר פלדה 100 גרם
-6 מגבות נייר דו שכבתי LU
-מטליות לחות מנקה ומח
-דלי מטליות לחות לריצ
-נוזל קוקוס אבאל 400
-פותח סתימות 1 ליטר רמי
-פיירי טבליות למדיח
-סנו ספארק נוזל לניקוי כלים בניחוח לבנדר 700 מ״ל
-נוזל ניקוי לשואבים
-גל פרסיל קולור 3.8 ליטר
-profi מגב מקצועי עם מוט
-מגב מילניום 50 ס"מ
-מטאטא גלינה צבעוני
-מנקה חלונות
-BIO כביסכל רוז 2 ליטר
-נר ציטרונלה דוחה יתושים 4 שעות 12 יחידות
-ידית הפלא לשטיפת כלים דיש מטיק
-ג'ל כביסה ורוד 5 ליטר
-מגבות נייר ניקול
-K-400 קוטל חרקים וזו
-מגב קלינג עם תופסן 6
+נוזל כלים ויקינג
+מטלית מיקרופייבר מאר
+אקופרנד מחטא רב תכליתי 750 מ״ל
+מרסס אקונומיקה בניחו
+10405614 בסט סט מברשות לניקוי ציפורניים
+אסטוניש פרימיום מבושם לרצפות 1 ליטר
+מ.כביסה מרוכז יש ורוד 1 ליטר
+ספוג כיף רצועת מסאז
+מרכך כביסה מרוכז יוח
+מתלה מגבות שתי יחידו
+אטבי כביסה עמיד איכותי
+דריין אאוט פותח סתימות 946 מ״ל יעקבי
+סבון אסלה 5 צדפות כחול עם אקונומיקה 2 יחידות
+מבשם אוויר פרש הום נטול גז 350 מ״ל סנו פרש בניחוח וניל קוקוס
+חיטוי פירות וירקות 1 ליטר טאצ
+מגבות נייר רמי לוי 6
+זוג ספוגים עם ידית אחיזה לניקוי קשה
+פריט כללי קנייה מהיר
+קופון יוגרוט 750 מ״ל דלי
+fuse צמד בקבוקי פלסטיק לבן למדיח 1 ליטר
+מטליות ניקוי רצפה
+מטאטא טונקיטה קשה אק
+ספוג ירוק למקרר
+מטליות מבריקל
+קולון 101
+בדין לבן
+רייד אירוסול פריז קוטל זוחלים 350 מ״ל
+מגבות נייר כפול 6 יחידות
+נוזל ניקוי חלונות 1 ליטר XPO
+מבשם אוויר פרש הום נטול גז 350 מ״ל סנו פרש בניחוח מלון בוטיק
+מבשם אוויר פרחים לבנים
+חמישיית מטליות מיקרו
+אריאל ג`ל בניחוח לנור 1.6 ליטר
+מטלית לניקוי חלונות
+מבריק למדיח טאצ 750
+סנו די קידס
+פרסיל ג'ל
+אסטוניש מרסס פלא של אקונומיקה
+אטבי כביסה צבעוניים
+ספוג ניקוי דו צדדי אדום צהוב מאמי סקראב דדי
 
 === 🧴 פארם וטואלטיקה (דגימה) ===
-קשים סוכריות + מברשת ניקוי
-דאו אקס ספריי דרק טמפטיישן 150 מ״ל
-קרם מסקרפונה 38% 250 גרם
-מברשת ביצה 26 סיליקיצ'ן MD290
-מגן תחתון פרש אולויז 48
-צבע לשיערN5
-מי פה גו וויט אורביט
-מדחום דיגיטלי גמיש ומהיר
-פנטן מסכה לחות מוגבר
-אפנאן 9 אדפ לגבר 100 מ״ל
-פרוטאין קולור 5.35
-תחבושות היגיניות 14 יחידות 300 גרם
-WEAR DAY קרם פנים 30 מ״ל
-קולסטון קיט חדש 77/4
-מרידול משחת שיניים להגנה 75 מ״ל
-מברשת לאפייה
-MEN SPORT שמפו/תחליב רחצה 3 ב 1 700
-קרמה קרם לחות לשיער
-צבע לשיער חום טבעי חמים נטורטינט WN4
-SUPER STAY שפתון 640 יחידות
-מרכך קרליין 10 עם שמן זרעים 700 מ״ל
-דאו גל כח הטבע אולנג ספיד סטיק 85 גרם
-סבון גוף דאב
-סיליקון קרם קרם לשי
-גונסון בייבי תחליב
-אורביטול מי פה
-שמפו מרלין מונרו
-משחת אלוורה
-קרם לחות לשיער יבש
-קמיל בלו קרם ידיים 1
-לק עמיד 115
-לק עמיד 442
-דאב תחליב רחצה מזין 750 מ""ל"
-סנסודיי הלבנה
-משחת שיניים פרודונטקס אולטרא קלין 75 מ״ל
-5 מארז סכיני גילוח נייס
-20 תחבושות לילי ללילה
-סבון אסלה 5 טיפות בושם
-מרכך שיער לבן נובו 4
-דאב סבון ידיים
+משחת נעליים
+אולטרסול ספקטרום ספריי שקוף
+שמפו לשיער רימונים 7
+קרם לחות מועשר בשמן
+שמפו היפואלרגני
+אל סבון מעוצב
+קרם ר"ש ניוטרוגינה קליל
+ג'ילט שישיית סכיני ונוס טרופיקל
+שמפו כיף לשיקום והזנה שמן קוקוס וקרטין
+מארז זוג קרם פנים לי
+אפקטיב קר MEN POWER שמפו ותחליב רחצה 3 ב-1
+שמפו כיף
+שמפו באטמן
+תרחיץ פנים פינוק לגבר זקן
+קרם גוף תמר
+ספרי הגנה מהשמש 200 SPF50
+תחבושות אולוויז דיסקרט לונג פלוס 16 יח
+רובה בועות סבון
+לק עמיד 072
+קרם לחות אנטי אייג'ינג לפנים ליום 55+ לוריאל
+אפקטיב קר קרם לכף הר
+מסיר איפור עמיד במים אסנשיאלס, 2 ב-1
+טל שחר קרם לחות
+צבע לשיער אדום כהה חזק
+קוטקס תחבושות
+מגן כריים 21.5 ס"מ
+לוראל מרכך
+שמפו הד אנד שולדרס 2 ב-1
+מכשיר גילוח פיוזן פרוגליד ידני
+שמפו לשיער פנטן
+שמפו נטורל פורמולה שמן קיק 400 מ״ל
+ג'ל רחצה מועשר לבנדר
+נקה 7 מרכך לכל סוגי שיער 750 מ״ל
+שמפו שיער פריחת הדובדבן 650 גרם הוואי
+אקס דאודורנט בודי ספריי DARK TEMPTATION
+מסיר לק ללא אציטון
+סבון גוף ושמפו לגבר 4 ב-1 ספורט
+חמאת גוף חוחובה 100 מ״ל
+תחליב פלמוליב חלב וד
+משחת שיניים ילדים 70
 
 === 👶 תינוקות (דגימה) ===
-חיתולי טיטולים פרימי
-מטרנה סולת
-סימילק 375 גרם
-מכנסונים סופט אול נייטL
-מארז האגיס
-סינר האכלה לתינוק אר
-משטחי החתלה מרופדים 8 יחידות
-ספוג רך לתינוק
-ד"ר פישר קמיל בלו אל סבון לתינוק מועשר בלחות משאבה 500 מ״ל
-מטרנה מחית תפוח בננה
-משחת שיניים לתינוקות ופעוטות 60 מ״ל
-חיתולי במבינו 38 יחידות מידה 4+
-ד"ר פישר קמיל בלו אל סבון מועשר בלחות לתינוקות ולעור עדין 1 
-מגבונים לחים לתינוק ללא בישום טיטולים, 120 יחידות
-פטמה לבקבוק שלב 1 מא
-דייסת סולת
-האגיס אקסטרה קייר מידה 4 36 יחידות
-מוצץ פרפר אורטודנטי קצר
-קרם החתלה בייביסקין
-טיטולים האגיס
-משחת החתלה 100 סמ"ק
-חיתולי האגיס אקסטרה קר מידה 3 22 יחידות
-כוס אימון לתינוק 340
-תחליב לתינוק
-האגיס דריי נייט בנים
-מחזיק מוצץ
-מגבוני האגיס אקסטרה קר ניובורן 4*56 יחידות
-מטרנה דייסת סולת 200
-פמפרס מס' 3
-ת.גמילה האגיס פול אפס להיום לבנים
-סימילאק פדיאשור תות
-האגיס אקסטרה קייר מידה 3 40 יחידות
-ביבי סיטר חיתול
-האגיס פרידום דריי לילה מידה 4 26 יחידות
-מטרנה גולד פרו שלב 2
-מטרנה תפוח מנגו ושיבולת שועל אורגני 110
-מוצץ סיל אורטו
-חטיף נמס לתינוקות בטעם גזר אורגניקס 20 גרם
-מוצץ אורטודנטי קרט L 4 יחידות
-האגיס דריי נייטס בנו
+מארז 2 בקבוקי האכלה+מוצץ
+בקבוק רחב לתינוק 250 מ״ל
+מאמי ‎קר‎ סינרים לתינוק
+מוצץ גומי 3 יחידות מיני
+טיטולים מידה 6
+מרכך כביסה תינוקלין Fresh&Gentle (היפואלרגני) 1 ליטר
+האגיס פרידום דריי חיתולים מידה +4, 10-14 קג, 36 יחידות
+מחית סלט פירות מטרנה
+גרפסציק לגזים לתינוקות 15 מ״ל
+פליקס פאוץ ג'וניור טעם עוף 85 גרם
+גונץ-דמי דיפ לקקן מוצץ עם אבקה חמוצה 32 גרם
+חטיף אורז אפוי בטעם טבעי לתינוקות 50 גרם
+מגבומים לתינוק
+חיתולי בייביסיטר NB 16 יחידות
+ג'ל כביסה תינוקלין עם תמצית קלנדולה 2 ליטר
+משחת שיניים טפטפים ג'וניור ענבים
+סימילאק למהדרין שלב 2 אריזת חיסכון 900 ג
+מגבוני האגיסללא בישום
+משחת שיניים ג'וניור מנטה מעודן לגילאי 6+
+מגבוני האגיס מארז שלישייה סנסיטיב
+טיטולים 3 ב-100
+מאמי קר משחת החתלה פורטה
+מטרנה אקסטרא קר
+פמפרס בייבי דריי מידה 6
+מכנסונים סופגים לילה
+שוהם מוצץ גומי 6+
+האגיס פרידום דריי 6+
+טיטולים מידה 5
+מקלוני אוזניים לתינוק
+טיטול פמפרס 5
+אל סבון לתינוק
+מחית מטרנה אורגני
+חטיפי אורז בייבי ביס לתינוקות בטעם טבעי
+משחת החתלה פרשוונאס קמומיל וקלנדולה
+חיתולי פרימיום שלב 5 30 יחידות טיטולים
+חיתולי במבינו 30 יחידות מידה 6
+גלגל הליכון לתינוק
+O8 תחליב גוף לתינוק 200 מ״ל
+קשקשן לתינוק
+מוצץ לתינוק סיליקון
 
 === 🐾 חיות מחמד (דגימה) ===
-ד""ר פאט לכלבים"
-מזון לכלבים מגזע קטן
-חטיף כלבים ברונו נגיסי בקר 80 גרם
-אוכל לכלבים 500 גרם
-פרמיו דליקט עוף וסרט
-פרמיו סופרים כלב ננס
-מעדן בקר לחתול קטי
-חול לחתול טראסט מולט
-חטיף כלבים ברונו סושי עוף ודג קוד 80 גרם
-חול מתגבש יורוקיטי 5
-פרמיו דליקט קיטן עוף
-צעצוע צלחת מעופפת זוהרת לכלב
-מזון חתולים גורמה גו
-שימורי מעדן לחתולים מען פטה טונה עם עוף אורבן 85 גרם
-סוויט בוקס צעצוע ו דובוני גלי "חתולים"
-פרמיו עוף לחתלתול 85
-פייבל מזון יבש לחתול
-מגרדת ידית שחורה
-עוף וכבד לחתולים
+סימבה מזון יבש לכלבים 4 ק״ג עוף כתום
+סימבה מזון יבש
+שלוקים לחתול N.W טעם טונה 60 גר
+רצועת בד צבעונית לכלב 20 מ"מ מידה M פטס פרוג'קט
+חטיף לכלב לבבות בקר
+כלוב נשיאה לכלב וחתול אטלס 10
+פרמיו דליקט שימורי מזון מלא לחתול בוגר עוף במרקם פטה 400 גרם
+דאקס שימורי אוכל לכלבים בטעם עוף
+אוכל יבש לכלב
+פרמיו דליקט עם עוף בג'לי לחתול בוגר
+פרמיו בקר וכבד 15 גרם
+קרטון גירוד לחתול
+שימורים לכלב בשר ציי
+פרמיו כריות קטניפ 60 גרם
+מגרדת מולטי 4 ב 1
+סניקט חול חתולים 7 ימים
+צעצוע מקל לכלב
+פרולס חטיף רך לכלבים 400 גרם
+מגרדת עמוד לחתול
+27 ש.מזון סגירת זיפרm
+מזון לכלב בוגר דוגלי בקר
+מגרדת מיני ארקוסטיל
 תה ירוק הייסון פרמיו
-שימורים לחתול בטען עוף 415 גרם
-מעדן עוף לכלב גסי 10
-פרמיו כריות סטרילייז
-פרמיו סופרים כלב עוף
-אוכל לכלבים סיזר כבש עוף
-סימבה מעדן לחתול עוף 100 גר'(222)
-ג'סי שימור לכלב כבד 415 גרם - חום
-פרמיו עוף וטונה לחתו
-WHISKAS אוכל חתולים קטן
-פרמיו כריות אנטי היי
-פרמיו מוס עוף לחתלתו
-מגרדת לחתול
-קלבר קט חול לחתול ספיגה עוצמתית 6 ליטר
-סימבה מעדן לחתול דג 100 גר'(239)
-פרמיו חטיפי עוף 100
-פאוץ לכלב בטעם כבש 85 גרם
-מגדל כדורים לחתול
-מזון לחתולים נתחים
-מגרדת 3 מצבים עם קופ
-מגרדת/פומפיה דגם RIB
+מזון חתולים פריסקיז עוף וכבד
+פדגריי אוכל לכלבים
+פרמיו שימורי מזון משלים לכלב בוגר עם כבש במרקם פטה
+פרמיו דליקט עוף וטאורין
+אוכל לחתולים סימבה
+פרמיו כריות דנטל רך מועשר בעוף
+צעצוע נחש קוברה לכלב
+פליקס פאוצ' לחתולים נתחי בקר בג'לי
+מזון לחתול בוגר עוף 2 ק״ג פרמיו סופרים
+מעבד מזון BENATON BT
+שימורי פדיגרי בקר לכלבים
+נסורת דחוסה 1 ק״ג (15 ל')
+חטיף בריאות לכלבים זרעי צ`יה חרובים
+שימורים לחתול סלומון 415 גרם
+חטיף ברונו לכלבים פילה בקר ודג עם גזר 80
+פרמיו דליקט שרימפס וסלמון 100 גרם
+מזון לחתול מור בקר
 
 === 🏠 חד פעמי ולבית (דגימה) ===
-רב שקע 4 עם מפסק - X
-קומקום חשמלי שחור 2
-מספרים גדולות
-מגש הכסף תבנית אלומי
-אקולוגית צלחת 9' (25
-אוזניות מעוצבות
-מחבת פנקייק 26 סמ 7 שק
-שלג מלאכותי
-ספר תשבצים
-נר נשמה בפח 24 שעות
-בסט זוג כדורי רחצה עבים 50 גרם
-שקית 10 בלונים מטאלי
-עץ אשוח שופע 120 סמ
-מטען קיר USB כפול עם
-נורת לד 9 ווט הברגה
-צלחות סלטינות אובלי
-בלונים ארוכים צבעוני
-כוס לונג/דרינק קשיח
-קופסת אחסון עם ידית
-קשים חנוכה שמח 4 יחי
-צלחת ריבועית קטנה (1
-כתר כסף
-שלישייה בוקסר גבר (X
-צלחות סדרת תות
-תחפושת חג המולד
-צלחות בלה 7.5' מנטה
-קופסת חרוזים לבניית
-קערה גדולה בלו שיין
-כוסות לשתייה חמה 8B OZ
-בלון לב חלול
-נרות כוכבים מקרון /1
-כרית יפנית מקרצפת 3
-עץ אשוח בעציץ 3 סוגי
-סוויט בוקס צעצוע ובר
-דוני 20 מפיות קוקטיי
-כוס מלמין 420 מ״ל סט
-מרקיות צלחות
-סכו"ם מוכסף מפואר מזלג
-מזלג פלסטיק
-מארז מרי כריסמס
+כירית גז ניידת
+25 צלחות קטנות ELEGANT
+קש מעוצב בצבעי נאון- 50 יחידות
+כוסות קרטון 4 OZ איכ
+סט 2 כוסות עם ידית 4
+צימרוני אוזניים דנטס
+ספל סמל השנה ורוד בקופסה
+סימפלי ונוס בייסיק מארז 15 סכינים
+פקקי בקבוקים סיליקון סט 4 יחידות
+קוצץ חותך ופורס מקצו
+15 תב.אלומיניום קטנותXPO
+סדין מיטה וחצי 200*1
+סט מצעים זוגיNATURAL
+נייר אפיה
+נר גדול ספרה 3 עם מעמד שחור - זהב מטאלי
+מארז זוג מדבר + 2 כוסות קריסטלין
+צלחות לפתן פרח זהב
+צלחת 6 אינץ.5 כיסופים זהב
+לבבות קיסר שקית
+קנקן ניצוצות זהב
+סכינים איכותיים בלו
+קערות ערסל בינוניות
+סוטאז אווירי דאיי מי
+טיימר שעון שבת מכני
+שקיות סנדביץ
+ארנב לבן 30 סמ (קלקר
+מטרפה מסיליקון שחור
+גז למילוי מצית
+צנצנת זכוכית עם מכסה
+מפיות םי םי
+מחבת 28 סמ
+קרש חיתוך עץ 70 סמ
+שטיחון רצפה 60/90 סמ שייני בז'
+סוללות דורסל תריסר AAA סימפלי
+תבנית לב גדול בתפזורת
+סט כדורים פלסטיק כסף
+בלונים צעצועי דורון
+בקבוק חוזר טובורג רד
+קנה-קבל תבנית קפיץ
+דפי לזניה אריגי 500
