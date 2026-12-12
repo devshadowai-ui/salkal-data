@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   collect:
@@ -18,6 +19,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests lxml
+      - name: chains from the Israeli server
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # the newest successful run of israel.yml from the last 36 hours (if the server was off, the rest still updates)
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow israel.yml --status success -L 1 --json databaseId,createdAt --jq '.[0] | select((now - (.createdAt | fromdateiso8601)) < 129600) | .databaseId')
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il; else echo "no recent files from the Israeli server"; fi
       - run: python collect.py
       - run: python prices.py
         continue-on-error: true
@@ -26,6 +35,7 @@ jobs:
         run: |
           git config user.name "salkal-bot"
           git config user.email "bot@salkal.invalid"
+          rm -rf dumps-il
           git add -A
           git diff --cached --quiet || git commit -m "catalog update"
           git push

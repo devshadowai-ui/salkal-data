@@ -1,7 +1,7 @@
 name: רשתות מישראל
 
 # Runs on the small server in Jerusalem (Oracle), so chains that block downloads from abroad
-# (Carrefour, Victory, Hazi Hinam, Mahsanei HaShuk, Super-Pharm) can be downloaded.
+# (Carrefour, Victory, Hazi Hinam, Mahsanei HaShuk, Netiv Hachesed) can be downloaded.
 # The files are handed to the nightly catalog update (collect.yml) as an artifact.
 on:
   schedule:
@@ -20,7 +20,7 @@ jobs:
       - name: download chains blocked abroad
         env:
           SALKAL_DUMPS: dumps-il
-          SALKAL_KEYS: CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,SUPERPHARM
+          SALKAL_KEYS: CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,NETIV
           SALKAL_PROCS: "2"
         run: |
           rm -rf dumps-il
