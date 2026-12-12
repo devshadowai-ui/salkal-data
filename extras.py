@@ -6,10 +6,10 @@ import glob, os, subprocess, sys, time, traceback
 
 DUMPS = os.environ.get("SALKAL_DUMPS", "dumps")
 IL_DUMPS = "dumps-il"   # files downloaded the same night by the Israeli server (chains blocked outside Israel)
-IL_KEYS = "CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,SUPERPHARM"
+IL_KEYS = "CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,NETIV"
 WANTED = {  # רק רשתות גדולות. מילת מפתח בשם הסקרייפר/התיקייה (בלי קווים תחתונים) -> שם הרשת באפליקציה
     "CARREFOUR": "קרפור", "YAYNO": "קרפור", "VICTORY": "ויקטורי", "HAZI": "חצי חינם", "CITYMARKET": "סיטי מרקט",
-    "MAHSANI": "מחסני השוק", "SUPERYUDA": "סופר יודה", "DORALON": "AM:PM", "SUPERPHARM": "סופר-פארם",
+    "MAHSANI": "מחסני השוק", "SUPERYUDA": "סופר יודה", "DORALON": "AM:PM", "NETIV": "נתיב החסד",   # סופר-פארם הוצאה (12 בדצמבר)
 }
 
 def chain_of(name):
@@ -22,7 +22,7 @@ def chain_of(name):
 RUNNER = r'''
 import os, sys, inspect, traceback
 from il_supermarket_scarper import ScraperFactory, ScarpingTask
-keys = [k for k in os.environ.get("SALKAL_KEYS", "CARREFOUR,YAYNO,VICTORY,HAZI,CITYMARKET,MAHSANI,SUPERYUDA,DORALON,SUPERPHARM").split(",") if k]
+keys = [k for k in os.environ.get("SALKAL_KEYS", "CARREFOUR,YAYNO,VICTORY,HAZI,CITYMARKET,MAHSANI,SUPERYUDA,DORALON,NETIV").split(",") if k]
 def wanted(n): n = n.upper().replace("_", ""); return any(k in n for k in keys)
 valid = []
 for m in ScraperFactory:

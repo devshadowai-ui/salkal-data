@@ -472,6 +472,31 @@ def town_in_text(name, addr):
         return None
     return find(name, False) or find(addr, True)
 
+# ---------- the name on the store's sign (12 Dec) ----------
+# Chains publish their sub-brands under the parent's name (Shufersal Deal/Express, Fresh Market's Mahsanei Lahav…).
+# Each sub-brand gets its own national average; stores that aren't a shop open to the public, and brands left out
+# of the comparison, aren't downloaded at all. The app has the same list (app.js: storeBrand / isStore).
+def _w(word): return re.compile(r"(^|[\s\-–(])" + word + r"($|[\s\-–)])", re.I)
+SUB_BRANDS = {
+    "שופרסל": [(re.compile(r"^\s*be\b|\bbe\s", re.I), "Be"), (re.compile(r"גוד מרקט|good market", re.I), "גוד מרקט"), (_w("יש חסד"), "יש חסד"),
+               (_w("יש"), "יש בשכונה"), (_w("דיל"), "שופרסל דיל"), (_w("שלי"), "שופרסל שלי"), (re.compile(r"אקספרס|אקפסרס"), "שופרסל אקספרס"),
+               (re.compile(r"יוניברס"), "יוניברס"), (re.compile(r"המפיץ"), "המפיץ סיטונאות")],
+    "פרשמרקט": [(re.compile(r"מחסני להב"), "מחסני להב"), (re.compile(r"מחסני מזון"), "מחסני מזון"), (re.compile(r"סופר דוש"), "סופר דוש"),
+                (_w("חביב"), "חביב"), (re.compile(r"טיפ טו[בפ]"), "טיפ טוב"), (re.compile(r"היפר דודו"), "היפר דודו"), (re.compile(r"סופר כרמים"), "סופר כרמים")],
+    "AM:PM": [(re.compile(r"am\W*pm", re.I), "AM:PM"), (re.compile(r"."), "דור אלון")],
+    "רמי לוי": [(re.compile(r"בית הפירות|ב\.הפירות"), "בית הפירות")],
+    "טיב טעם": [(re.compile(r"ליקוט"), "ליקוט טיב טעם"), (_w("דלי"), "טיב טעם")],
+    "קשת טעמים": [(re.compile(r"קולינריק"), "קולינריק")],
+}
+NOT_STORE = re.compile(r"online|אונליין|אינטרנט|מרלוג|איפוס|תפעול|משלוח|סיטונ|רב מכר|בזק מחסני מזון|ממ\"?ר", re.I)
+HIDDEN_BRANDS = {"Be", "סופר כרמים", "בית הפירות", "ליקוט טיב טעם", "קולינריק", "דור אלון", "המפיץ סיטונאות"}
+def brand_of(chain, name):
+    """The brand to show for a store, or None when it's left out (not a shop open to the public / a hidden brand)."""
+    name = str(name or "")
+    if NOT_STORE.search(name): return None
+    b = next((b for r, b in SUB_BRANDS.get(chain, []) if r.search(name)), chain)
+    return None if b in HIDDEN_BRANDS else b
+
 def main():
     t0 = time.time(); report = []
     chains, stores_all = {}, []          # chain -> {"g":..., "w":...} ; stores_all: list of store dicts
@@ -489,22 +514,32 @@ def main():
             stores = {}
             for x in (stores_xml if isinstance(stores_xml, list) else [stores_xml]): stores.update(stores_of(x))
             files = latest_by_store(links)
+            info_of = lambda sid: stores.get(sid, {"name": f"סניף {sid}", "city": "", "addr": ""})
+            left_out = [sid for sid in files if brand_of(chain, info_of(sid)["name"]) is None]
+            files = {sid: u for sid, u in files.items() if sid not in left_out}      # not a public shop / a hidden brand: not downloaded
             files = dict(list(files.items())[:MAX_STORES])
             got = []
             def work(item):
                 sid, url = item
-                try: return sid, store_prices(url, sess, chain)
+                b = brand_of(chain, info_of(sid)["name"])
+                try: return sid, store_prices(url, sess, b)                       # level-3 prices are kept per brand too
                 except Exception as e: print("  failed", chain, sid, str(e)[:100]); return sid, None
             with ThreadPoolExecutor(6) as ex:
                 for sid, res in ex.map(work, files.items()):
                     if not res: continue
-                    info = stores.get(sid, {"name": f"סניף {sid}", "city": "", "addr": ""})
-                    got.append({"chain": chain, "id": sid, "name": info["name"], "city": info["city"], "addr": info["addr"], "g": res[0]})
-            # ממוצע ארצי לרשת: ממוצע של הסניפים
-            cg = defaultdict(list)
+                    info = info_of(sid)
+                    got.append({"chain": chain, "brand": brand_of(chain, info["name"]), "id": sid, "name": info["name"], "city": info["city"], "addr": info["addr"], "g": res[0]})
+            # ממוצע ארצי לכל מותג (השם שעל השלט): ממוצע של הסניפים שלו
+            cg, by_brand = defaultdict(list), defaultdict(list)
             for s in got:
+                by_brand[s["brand"]].append(s)
                 for g, p in s["g"].items(): cg[g].append(p)
-            if got: chains[chain] = {"stores": len(got), "g": {g: trimmed_mean(v) for g, v in cg.items()}}   # רשת בלי סניפים לא נכנסת
+            for b, sts in by_brand.items():
+                bg = defaultdict(list)
+                for s in sts:
+                    for g, p in s["g"].items(): bg[g].append(p)
+                chains[b] = {"stores": len(sts), "g": {g: trimmed_mean(v) for g, v in bg.items()}, **({"of": chain} if b != chain else {})}
+            if left_out: print(f"  {chain}: {len(left_out)} left out (not a public shop / hidden brand)")
             stores_all += got
             report.append(f"✅ {chain}: {len(got)} סניפים עם מחירים, {len(cg)} מוצרים פשוטים" if got else f"⚠️ {chain}: לא ירדו קבצים (כנראה חסום מחוץ לישראל)")
         except Exception as e:
