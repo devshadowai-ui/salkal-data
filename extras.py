@@ -6,10 +6,13 @@ import glob, os, subprocess, sys, time, traceback
 
 DUMPS = os.environ.get("SALKAL_DUMPS", "dumps")
 IL_DUMPS = "dumps-il"   # files downloaded the same night by the Israeli server (chains blocked outside Israel)
-IL_KEYS = "CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,NETIV"
+IL_KEYS = "CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR"
 WANTED = {  # רק רשתות גדולות. מילת מפתח בשם הסקרייפר/התיקייה (בלי קווים תחתונים) -> שם הרשת באפליקציה
     "CARREFOUR": "קרפור", "YAYNO": "קרפור", "VICTORY": "ויקטורי", "HAZI": "חצי חינם", "CITYMARKET": "סיטי מרקט",
     "MAHSANI": "מחסני השוק", "SUPERYUDA": "סופר יודה", "DORALON": "AM:PM", "NETIV": "נתיב החסד",   # סופר-פארם הוצאה (12 בדצמבר)
+    "ZOLVEBEGADOL": "זול ובגדול", "BAREKET": "סופר ברקת", "SHUKAHIR": "שוק העיר",   # נוספו 15 בדצמבר, יורדות מהשרת בישראל
+    "KINGSTORE": "קינג סטור", "MAAYAN2000": "מעיין 2000", "SHEFABAR": "שפע ברכת השם", "HETCOHEN": "היפר כהן",
+    "SALACHDABACH": "סאלח דבאח", "SUPERSAPIR": "סופר ספיר",   # נוספו 16 בדצמבר
 }
 
 def chain_of(name):
