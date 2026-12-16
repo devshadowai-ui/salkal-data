@@ -30,6 +30,9 @@ jobs:
       - run: python collect.py
       - run: python prices.py
         continue-on-error: true
+      - run: python promos.py
+        continue-on-error: true
+        timeout-minutes: 45
       - name: save
         if: always()
         run: |
