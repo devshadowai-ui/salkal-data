@@ -565,7 +565,7 @@ def main():
     city_index = []
     for n, (city, sts) in enumerate(cities):
         with open(f"prices/c/{n}.json", "w", encoding="utf-8") as f:
-            json.dump({"city": city, "stores": [{k: s[k] for k in ("chain", "name", "addr", "g", "lat", "lon") if k in s} for s in sts]},
+            json.dump({"city": city, "stores": [{k: s[k] for k in ("chain", "name", "addr", "g", "lat", "lon", "id") if k in s} for s in sts]},
                       f, ensure_ascii=False, separators=(",", ":"))
         pts = [(s["lat"], s["lon"]) for s in sts if "lat" in s]
         entry = {"name": city, "file": n, "stores": len(sts)}
