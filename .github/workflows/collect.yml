@@ -39,8 +39,15 @@ jobs:
           git config user.name "salkal-bot"
           git config user.email "bot@salkal.invalid"
           rm -rf dumps-il
+          # the download library's own log and cookie files are not data: keep them out of the repository
+          # (logging.log grew past 70 MB; GitHub refuses any file over 100 MB, and then nothing is saved)
+          for p in logging.log '*_cookies.txt' '*.log'; do grep -qxF "$p" .gitignore || echo "$p" >> .gitignore; done
+          git rm -q --cached --ignore-unmatch logging.log '*_cookies.txt' || true
+          rm -f logging.log *_cookies.txt
           git add -A
+          echo "largest files:"; git diff --cached --name-only | xargs -r -I{} sh -c 'test -f "{}" && du -k "{}"' | sort -rn | head -5
           git diff --cached --quiet || git commit -m "catalog update"
+          git pull --rebase -X theirs origin main || true   # files uploaded meanwhile stay; the new data wins a clash
           git push
       - name: publish version (the app downloads the data from the jsDelivr CDN, pinned to this commit)
         if: always()
@@ -48,4 +55,5 @@ jobs:
           echo "{\"sha\":\"$(git rev-parse HEAD)\",\"t\":$(date +%s)}" > ver.json
           git add ver.json
           git diff --cached --quiet || git commit -m "data version"
+          git pull --rebase -X theirs origin main || true   # files uploaded meanwhile stay; the new data wins a clash
           git push
