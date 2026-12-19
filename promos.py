@@ -114,12 +114,23 @@ def promos_of(url, session):
         if dp > 0: deal = f"{fmt(minq)} ב־{fmt(dp)} ₪" if minq > 1 else f"{fmt(dp)} ₪"
         elif rate > 0: deal = f"{fmt(rate / 100 if rate > 100 else rate)}% הנחה"
         else: deal = ""
+        # who the deal is for: 0 everyone · 1 the chain's club · 2 the chain's credit card · 3 other terms (the highest one listed)
         clubs = [(e.text or "").strip() for e in ci_all(pr, "clubid")]
-        club = 1 if any(re.match(r"^\s*[1-9]", c) for c in clubs) else 0
+        kinds = [int(m.group(1)) for c in clubs for m in [re.match(r"^\s*(\d+)", c)] if m]
+        club = max([k for k in kinds if k in (1, 2, 3)] or [0])
+        # extra terms, only when the file states them: minimum basket, coupon needed, most units per customer
+        cond = {}
+        mb = num(ci_text(pr, "additionalminbasketamount"))
+        if mb > 0: cond["mb"] = int(mb) if mb == int(mb) else round(mb, 2)
+        if str(ci_text(pr, "additionaliscoupon")).strip() in ("1", "true", "True"): cond["cp"] = 1
+        mx = num(ci_text(pr, "maxqty"))
+        if 0 < mx < 50 and mx != minq: cond["mx"] = int(mx)
         d = classify(tidy(name or desc))
         dept = DEPTS[d] if d >= 0 else CATS["other"]
         pid = ci_text(pr, "promotionid") or fnv(desc)
-        out.append((pid, [desc[:90], deal, club, end.isoformat() if end else "", start.isoformat() if start else "", dept, name[:70], len(codes)]))
+        rec = [desc[:90], deal, club, end.isoformat() if end else "", start.isoformat() if start else "", dept, name[:70], len(codes)]
+        if cond: rec.append(cond)
+        out.append((pid, rec))
     return out
 
 
