@@ -1,0 +1,32 @@
+name: Opening hours probe (one-off)
+
+# Run by hand: Actions → "Opening hours probe (one-off)" → Run workflow.
+# It only reads the chains' websites and keeps what it saw as a downloadable archive; nothing in the repo changes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install a headless browser
+        run: |
+          pip install playwright==1.47.0
+          python -m playwright install --with-deps chromium
+      - name: Look at each chain's website
+        run: python3 hours_probe.py
+      - name: Keep what was seen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hours-probe
+          path: probe/
+          if-no-files-found: warn
