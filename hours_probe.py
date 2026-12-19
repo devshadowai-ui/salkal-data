@@ -134,18 +134,24 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     log, results = [], []
     with sync_playwright() as pw:
-        br = pw.chromium.launch()
-        ctx = br.new_context(user_agent=UA, locale="he-IL", viewport={"width": 1280, "height": 900})
+        # a fresh browser for every chain: one site that crashes it can't take the others down with it
         for chain, doms in SITES.items():
             bases = BASES.get(chain, []) if BASES else [f"https://www.{d}" for d in doms] + [f"https://{d}" for d in doms]
             if not bases:
                 continue
             print("…", chain, flush=True)
+            br = None
             try:
+                br = pw.chromium.launch(args=["--disable-dev-shm-usage"])
+                ctx = br.new_context(user_agent=UA, locale="he-IL", viewport={"width": 1280, "height": 900})
                 results.append(probe(ctx, chain, bases, log))
             except Exception as e:
-                results.append({"chain": chain, "site": None, "pages": [], "json": 0, "best": None, "note": f"error: {e}"})
-        br.close()
+                results.append({"chain": chain, "site": None, "pages": [], "json": 0, "best": None, "note": f"error: {str(e)[:160]}"})
+            finally:
+                try:
+                    br and br.close()
+                except Exception:
+                    pass
     json.dump(results, open(os.path.join(OUT, "results.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     open(os.path.join(OUT, "log.txt"), "w", encoding="utf-8").write("\n".join(log))
     lines = ["# Sal Kal · where the chains show opening hours", "",
