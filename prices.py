@@ -500,14 +500,16 @@ def brand_of(chain, name):
 def main():
     t0 = time.time(); report = []
     chains, stores_all = {}, []          # chain -> {"g":..., "w":...} ; stores_all: list of store dicts
-    sources = [("שופרסל", shufersal_lists)] + [(c, (lambda u=u, p=p: cerberus_lists(u, p))) for c, (u, p) in CERB_CHAINS.items()]
-    try:   # רשתות שהורדו לתיקייה dumps/ (קרפור, ויקטורי, חצי חינם, סיטי מרקט)
+    local = []
+    try:   # רשתות שהורדו לתיקייה dumps/ ומהשרת בישראל (קרפור, ויקטורי, חצי חינם, סיטי מרקט, טיב טעם...)
         import extras
         if not os.path.isdir(extras.DUMPS): extras.download()
         for chain, stores_list, files in extras.local_sources():
-            sources.append((chain, lambda st=stores_list, f=files: (st, f, None)))
+            if files: local.append((chain, lambda st=stores_list, f=files: (st, f, None)))
     except Exception as e:
         report.append(f"❌ רשתות נוספות: {str(e)[:150]}")
+    have = {c for c, _ in local}   # a chain that came from the Israeli server isn't fetched again from the shared site (no doubles)
+    sources = [("שופרסל", shufersal_lists)] + [(c, (lambda u=u, p=p: cerberus_lists(u, p))) for c, (u, p) in CERB_CHAINS.items() if c not in have] + local
     for chain, fn in sources:
         try:
             stores_xml, links, sess = fn()

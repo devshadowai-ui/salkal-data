@@ -6,13 +6,15 @@ import glob, os, subprocess, sys, time, traceback
 
 DUMPS = os.environ.get("SALKAL_DUMPS", "dumps")
 IL_DUMPS = "dumps-il"   # files downloaded the same night by the Israeli server (chains blocked outside Israel)
-IL_KEYS = "CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR"
+IL_KEYS = "CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR,DORALON,TIVTAAM,KESHET,STOPMARKET,POLIZER,YOHANANOF"
 WANTED = {  # רק רשתות גדולות. מילת מפתח בשם הסקרייפר/התיקייה (בלי קווים תחתונים) -> שם הרשת באפליקציה
     "CARREFOUR": "קרפור", "YAYNO": "קרפור", "VICTORY": "ויקטורי", "HAZI": "חצי חינם", "CITYMARKET": "סיטי מרקט",
     "MAHSANI": "מחסני השוק", "SUPERYUDA": "סופר יודה", "DORALON": "AM:PM", "NETIV": "נתיב החסד",   # סופר-פארם הוצאה (12 בדצמבר)
     "ZOLVEBEGADOL": "זול ובגדול", "BAREKET": "סופר ברקת", "SHUKAHIR": "שוק העיר",   # נוספו 15 בדצמבר, יורדות מהשרת בישראל
     "KINGSTORE": "קינג סטור", "MAAYAN2000": "מעיין 2000", "SHEFABAR": "שפע ברכת השם", "HETCOHEN": "היפר כהן",
     "SALACHDABACH": "סאלח דבאח", "SUPERSAPIR": "סופר ספיר",   # נוספו 16 בדצמבר
+    "TIVTAAM": "טיב טעם", "KESHET": "קשת טעמים", "STOPMARKET": "סטופ מרקט", "POLIZER": "פוליצר",
+    "YOHANANOF": "יוחננוף",   # נוספו 19 בדצמבר: יורדות מהשרת בישראל (באתר הרגיל לא ירדו)
 }
 
 def chain_of(name):
@@ -57,6 +59,10 @@ task = ScarpingTask(**kw)
 sp = inspect.signature(task.start).parameters
 skw = {}
 if "limit" in sp: skw["limit"] = None
+if os.environ.get("SALKAL_WHEN") == "yesterday" and "when_date" in sp:
+    import datetime, zoneinfo   # Israel's date (the server's clock may be UTC, a day behind at 01:41)
+    skw["when_date"] = (datetime.datetime.now(zoneinfo.ZoneInfo("Asia/Jerusalem")) - datetime.timedelta(days=1)).replace(tzinfo=None)
+    print("WHEN", skw["when_date"].date(), flush=True)
 task.start(**skw)
 if hasattr(task, "join"): task.join()
 print("DONE", flush=True)
@@ -73,10 +79,19 @@ def download(log=print):
     env = dict(os.environ)
     env.update({"OUTPUT_MODE": "disk", "STORAGE_PATH": os.path.abspath(DUMPS),
                 "ENABLED_FILE_TYPES": "STORE_FILE,PRICE_FULL_FILE", "NUMBER_OF_PROCESSES": os.environ.get("SALKAL_PROCS", "4")})
+    passes = [env]
+    late = os.environ.get("SALKAL_YESTERDAY_KEYS", "")
+    if late:   # רשתות שמפרסמות את קובצי המחירים המלאים מאוחר בבוקר (קרפור ~05:10): לוקחים גם את התיקייה של אתמול
+        passes.append(dict(env, SALKAL_KEYS=late, SALKAL_WHEN="yesterday"))
+    for env in passes:
+        _run_pass(env, log)
+    _summary(t0, log)
+
+def _run_pass(env, log):
     try:
         p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=5400)
         lines = (p.stdout + "\n" + p.stderr).strip().splitlines()
-        for ln in [l for l in lines if l.split(" ")[0] in ("VALID", "KW", "DONE", "skip")]:
+        for ln in [l for l in lines if l.split(" ")[0] in ("VALID", "KW", "DONE", "WHEN", "skip")]:
             log("  " + ln[:300])
         errs = [l for l in lines if any(w in l.lower() for w in ("error", "exception", "failed", "refused", "timeout", "403", "blocked"))]
         for l in errs[:25]: log("  ⚠️ " + l[:220])
@@ -86,6 +101,8 @@ def download(log=print):
         log("  ⚠️ הכלי רץ יותר משעה ונעצר — משתמשים במה שהספיק לרדת")
     except Exception as e:
         log(f"  ❌ {str(e)[:200]}")
+
+def _summary(t0, log):
     # מה ירד בפועל
     counts = {}
     for path in glob.glob(os.path.join(DUMPS, "**", "*"), recursive=True):
