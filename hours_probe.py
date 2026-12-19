@@ -11,25 +11,14 @@ import json, os, re, sys, time, urllib.parse, urllib.request, urllib.robotparser
 from playwright.sync_api import sync_playwright
 
 # our chains (by number of branches in our data) -> their likely website addresses; the first that answers is used
-SITES = {
-    "שופרסל": ["shufersal.co.il"],
-    "סופר ספיר": ["super-sapir.co.il", "supersapir.co.il"],
-    "נתיב החסד": ["nativ-hahesed.co.il", "netivhahesed.co.il", "netiv-hachesed.co.il"],
-    "רמי לוי": ["rami-levy.co.il"],
+SITES = {   # a full address (https://…) is opened as it is: the chain's own branches page, found by hand
+    "סופר ספיר": ["https://supersapir.co.il/%D7%A1%D7%A0%D7%99%D7%A4%D7%99%D7%9D/", "https://www.supersapir.co.il/retailer/information"],
+    "נתיב החסד": ["https://netivchesed.co.il/", "https://barnativ.co.il/"],
+    "מעיין 2000": ["https://branches.m2000.co.il/", "https://www.m2000.co.il/retailer/information"],
+    "שפע ברכת השם": ["https://shefa-bh.co.il/"],
+    "שוק העיר": ["https://www.shukcity.co.il/retailer/information", "https://www.shukcity.co.il/"],
+    "סופר ברקת": ["https://super-bareket.co.il/branches-2", "https://super-bareket.co.il/"],
     "קינג סטור": ["kingstore.co.il"],
-    "סיטי מרקט": ["citymarket.co.il", "city-market.co.il", "citymarket-shops.co.il"],
-    "מעיין 2000": ["maayan2000.co.il", "maayan-2000.co.il"],
-    "זול ובגדול": ["zolvebegadol.co.il", "zol-vebegadol.co.il", "zolvbegadol.co.il"],
-    "ויקטורי": ["victory.co.il", "victoryonline.co.il"],
-    "שפע ברכת השם": ["shefa-birkat-hashem.co.il", "shefabirkathashem.co.il", "shefa.co.il"],
-    "אושר עד": ["osherad.co.il", "osher-ad.co.il"],
-    "מחסני השוק": ["mck.co.il", "mahsaneyhashuk.co.il", "mahsanei-hashuk.co.il"],
-    "שוק העיר": ["shukhair.co.il", "shuk-hair.co.il", "shukhaeer.co.il"],
-    "סופר ברקת": ["superbareket.co.il", "super-bareket.co.il", "bareket.co.il"],
-    "חצי חינם": ["hazi-hinam.co.il", "shop.hazi-hinam.co.il"],
-    "פרשמרקט": ["freshmarket.co.il"],
-    "קרפור": ["carrefour.co.il"],
-    "סופר יודה": ["superyuda.co.il", "super-yuda.co.il"],
 }
 LINK = re.compile(r"סניפ|איתור|branch|store|locat|shops?\b|outlet", re.I)
 GUESS = ["/branches", "/stores", "/he/branches", "/he/stores", "/store-locator", "/סניפים", "/our-branches", "/branch"]
@@ -136,7 +125,7 @@ def main():
     with sync_playwright() as pw:
         # a fresh browser for every chain: one site that crashes it can't take the others down with it
         for chain, doms in SITES.items():
-            bases = BASES.get(chain, []) if BASES else [f"https://www.{d}" for d in doms] + [f"https://{d}" for d in doms]
+            bases = BASES.get(chain, []) if BASES else [d for d in doms if d.startswith("http")] + [f"https://{w}{d}" for w in ("www.", "") for d in doms if not d.startswith("http")]
             if not bases:
                 continue
             print("…", chain, flush=True)
