@@ -10,15 +10,18 @@ permissions:
   actions: read
 
 jobs:
+  # 1) catalog + prices: saved and published as soon as they are ready
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install requests lxml
+      - name: memory and disk, every minute (to see what runs out if the runner stops)
+        run: (while true; do echo "[$(date +%H:%M)] $(free -m | awk '/Mem/{print "RAM used " $3 "/" $2 " MB"}') · disk free $(df -h . | awk 'NR==2{print $4}')"; sleep 60; done) &
       - name: chains from the Israeli server
         continue-on-error: true
         env:
@@ -30,18 +33,15 @@ jobs:
       - run: python collect.py
       - run: python prices.py
         continue-on-error: true
-      - run: python promos.py
-        continue-on-error: true
-        timeout-minutes: 45
       - name: save
         if: always()
         run: |
           git config user.name "salkal-bot"
           git config user.email "bot@salkal.invalid"
-          rm -rf dumps-il
+          rm -rf dumps-il dumps
           # the download library's own log and cookie files are not data: keep them out of the repository
           # (logging.log grew past 70 MB; GitHub refuses any file over 100 MB, and then nothing is saved)
-          for p in logging.log '*_cookies.txt' '*.log'; do grep -qxF "$p" .gitignore || echo "$p" >> .gitignore; done
+          for p in logging.log '*_cookies.txt' '*.log' 'dumps/' 'dumps-il/'; do grep -qxF "$p" .gitignore || echo "$p" >> .gitignore; done
           git rm -q --cached --ignore-unmatch logging.log '*_cookies.txt' || true
           rm -f logging.log *_cookies.txt
           git add -A
@@ -55,5 +55,45 @@ jobs:
           echo "{\"sha\":\"$(git rev-parse HEAD)\",\"t\":$(date +%s)}" > ver.json
           git add ver.json
           git diff --cached --quiet || git commit -m "data version"
-          git pull --rebase -X theirs origin main || true   # files uploaded meanwhile stay; the new data wins a clash
+          git pull --rebase -X theirs origin main || true
+          git push
+
+  # 2) promos on a fresh runner of their own: if they run out of memory, the catalog and prices are already saved
+  promos:
+    needs: collect
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main          # the commit the first job just pushed (with tonight's prices/c)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests lxml
+      - name: memory and disk, every minute
+        run: (while true; do echo "[$(date +%H:%M)] $(free -m | awk '/Mem/{print "RAM used " $3 "/" $2 " MB"}') · disk free $(df -h . | awk 'NR==2{print $4}')"; sleep 60; done) &
+      - run: python promos.py
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          PROMO_WORKERS: "2"
+      - name: save promos
+        if: always()
+        run: |
+          git config user.name "salkal-bot"
+          git config user.email "bot@salkal.invalid"
+          rm -f logging.log *_cookies.txt
+          git add -A promos promos-report.txt 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "promos update"
+          git pull --rebase -X theirs origin main || true
+          git push
+      - name: publish version
+        if: always()
+        run: |
+          echo "{\"sha\":\"$(git rev-parse HEAD)\",\"t\":$(date +%s)}" > ver.json
+          git add ver.json
+          git diff --cached --quiet || git commit -m "data version"
+          git pull --rebase -X theirs origin main || true
           git push
