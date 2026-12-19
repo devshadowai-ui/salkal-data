@@ -110,7 +110,7 @@ def main():
             c["noloc"] += 1; continue
         words = [norm(w) for w in ALIASES.get(s["chain"], [s["chain"]])]
         cands = [(km(s["lat"], s["lon"], o["lat"], o["lon"]), o) for o in near(s["lat"], s["lon"])]
-        named = sorted((d, id(o), o) for d, o in cands if d <= 0.25 and any(w and w in o["txt"] for w in words))
+        named = sorted((d, id(o), o) for d, o in cands if d <= 0.6 and any(w and w in o["txt"] for w in words))
         close = sorted((d, id(o), o) for d, o in cands if d <= 0.04)
         hit = named[0][2] if named else (close[0][2] if len(close) == 1 else None)
         if not hit:
@@ -121,6 +121,14 @@ def main():
             if len(samples) < 12 and s["chain"] not in [x[0] for x in samples]:
                 samples.append((s["chain"], s["city"], hit["hours"]))
 
+    # the other side: how many shops of each chain OpenStreetMap has at all, and how many of them have hours.
+    # This is the most hours we could ever get from OpenStreetMap, however well we match.
+    osm_by = defaultdict(lambda: [0, 0])
+    for o in osm:
+        for ch, ws in ALIASES.items():
+            if any(norm(w) in o["txt"] for w in ws):
+                osm_by[ch][0] += 1; osm_by[ch][1] += bool(o["hours"]); break
+    any_hours = sum(1 for o in osm if o["hours"])
     tot = {k: sum(v[k] for v in by.values()) for k in ("all", "noloc", "matched", "hours")}
     pct = lambda a, b: f"{(100 * a / b):.0f}%" if b else "—"
     lines = [
@@ -136,6 +144,10 @@ def main():
     ]
     for ch, v in sorted(by.items(), key=lambda x: -x[1]["all"]):
         lines.append(f"| {ch} | {v['all']} | {v['matched']} | {v['hours']} | {pct(v['hours'], v['all'])} |")
+    lines += ["", f"**In OpenStreetMap itself:** {len(osm)} food shops in Israel, {any_hours} of them with opening hours ({pct(any_hours, len(osm))})", "",
+              "| Chain | Shops in OSM | With hours |", "|---|---:|---:|"]
+    for ch, (n, hh) in sorted(osm_by.items(), key=lambda x: -x[1][0]):
+        lines.append(f"| {ch} | {n} | {hh} |")
     lines += ["", "**Examples of the hours as written in OpenStreetMap:**", ""]
     lines += [f"- {ch} · {city}: `{h}`" for ch, city, h in samples]
     report = "\n".join(lines)
