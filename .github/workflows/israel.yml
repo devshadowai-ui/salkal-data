@@ -1,6 +1,6 @@
 name: רשתות מישראל
 
-# Runs on the small server in Jerusalem (Oracle), so chains that block downloads from abroad
+# Runs on the small server in Jerusalem (Oracle): since 20 Dec ALL chains (prices + promos) come from here, since sites block downloads from abroad
 # (Carrefour, Victory, Tiv Taam, Keshet, Stop Market, Politzer, Yohananof, AM:PM, Hazi Hinam, Mahsanei HaShuk, Netiv Hachesed, Zol Vebegadol, Bareket, Shuk Hair and smaller chains) can be downloaded.
 # The files are handed to the nightly catalog update (collect.yml) as an artifact.
 on:
@@ -14,16 +14,16 @@ permissions:
 jobs:
   israel:
     runs-on: [self-hosted, israel]
-    timeout-minutes: 150
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - name: download chains blocked abroad
         env:
           SALKAL_DUMPS: dumps-il
-          SALKAL_KEYS: CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR,DORALON,TIVTAAM,KESHET,STOPMARKET,POLIZER,YOHANANOF
+          SALKAL_KEYS: SHUFERSAL,RAMILEVY,OSHERAD,FRESHMARKET,YOHANANOF,TIVTAAM,KESHET,STOPMARKET,POLIZER,CARREFOUR,YAYNO,VICTORY,HAZI,CITYMARKET,MAHSANI,SUPERYUDA,DORALON,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR
           # Carrefour publishes its full price files around 05:10, after this run: also take yesterday's folder
           SALKAL_YESTERDAY_KEYS: CARREFOUR,YAYNO
-          SALKAL_PROCS: "2"
+          SALKAL_PROCS: "3"
         run: |
           rm -rf dumps-il
           python3 -m venv ~/salkal-venv
