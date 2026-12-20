@@ -2,7 +2,7 @@
 il-supermarket-scraper לתיקייה dumps/, וקוראים משם כמו כל רשת אחרת. רשת שהאתר שלה חסום
 מחוץ לישראל פשוט לא תוריד קבצים — ההורדה של השאר ממשיכה.
 """
-import glob, os, subprocess, sys, time, traceback
+import shutil, glob, os, subprocess, sys, time, traceback
 
 DUMPS = os.environ.get("SALKAL_DUMPS", "dumps")
 IL_DUMPS = "dumps-il"   # files downloaded the same night by the Israeli server (chains blocked outside Israel)
@@ -60,9 +60,11 @@ task = ScarpingTask(**kw)
 sp = inspect.signature(task.start).parameters
 skw = {}
 if "limit" in sp: skw["limit"] = None
-if os.environ.get("SALKAL_WHEN") == "yesterday" and "when_date" in sp:
-    import datetime, zoneinfo   # Israel's date (the server's clock may be UTC, a day behind at 01:41)
-    skw["when_date"] = (datetime.datetime.now(zoneinfo.ZoneInfo("Asia/Jerusalem")) - datetime.timedelta(days=1)).replace(tzinfo=None)
+when = os.environ.get("SALKAL_WHEN", "")
+if when in ("today", "yesterday") and "when_date" in sp:
+    # only that day's files: without a date the tool takes up to 1000 old files per chain and fills the server's disk
+    import datetime, zoneinfo   # Israel's date (the server's clock may be UTC)
+    skw["when_date"] = (datetime.datetime.now(zoneinfo.ZoneInfo("Asia/Jerusalem")) - datetime.timedelta(days=1 if when == "yesterday" else 0)).replace(tzinfo=None)
     print("WHEN", skw["when_date"].date(), flush=True)
 task.start(**skw)
 if hasattr(task, "join"): task.join()
@@ -80,26 +82,34 @@ def download(log=print):
     env = dict(os.environ)
     env.update({"OUTPUT_MODE": "disk", "STORAGE_PATH": os.path.abspath(DUMPS),
                 "ENABLED_FILE_TYPES": "STORE_FILE,PRICE_FULL_FILE,PROMO_FULL_FILE", "NUMBER_OF_PROCESSES": os.environ.get("SALKAL_PROCS", "4")})
-    passes = [env]
-    late = os.environ.get("SALKAL_YESTERDAY_KEYS", "")
-    if late:   # רשתות שמפרסמות את קובצי המחירים המלאים מאוחר בבוקר (קרפור ~05:10): לוקחים גם את התיקייה של אתמול
-        passes.append(dict(env, SALKAL_KEYS=late, SALKAL_WHEN="yesterday"))
-    for env in passes:
-        _run_pass(env, log)
+    # 21 Dec: one chain at a time, only yesterday's and today's files, and pruning after each chain,
+    # so the small server's disk never fills up (on 20 Dec it ran out and the last chains never downloaded)
+    tmp = os.path.abspath(os.path.join(DUMPS, "_tmp"))
+    keys = [k for k in env.get("SALKAL_KEYS", "").split(",") if k] or [""]
+    for key in keys:
+        for when in ("yesterday", "today"):
+            os.makedirs(tmp, exist_ok=True)
+            e = dict(env, SALKAL_WHEN=when, TMPDIR=tmp, TEMP=tmp, TMP=tmp)
+            if key: e["SALKAL_KEYS"] = key
+            log(f"⬇️ {key or 'all'} · {when}")
+            _run_pass(e, log)
+            shutil.rmtree(tmp, ignore_errors=True)
+        try: prune(log=log)
+        except Exception as x: log(f"  ⚠️ prune: {x}")
     _summary(t0, log)
 
 def _run_pass(env, log):
     try:
-        p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=14400)
+        p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=2400)   # 40 min per chain and day at most
         lines = (p.stdout + "\n" + p.stderr).strip().splitlines()
         for ln in [l for l in lines if l.split(" ")[0] in ("VALID", "KW", "DONE", "WHEN", "skip")]:
             log("  " + ln[:300])
         errs = [l for l in lines if any(w in l.lower() for w in ("error", "exception", "failed", "refused", "timeout", "403", "blocked"))]
-        for l in errs[:25]: log("  ⚠️ " + l[:220])
+        for l in errs[:6]: log("  ⚠️ " + l[:220])
         if p.returncode != 0:
             log("  ❌ שגיאה בכלי:"); [log("    " + l[:200]) for l in lines[-12:]]
     except subprocess.TimeoutExpired:
-        log("  ⚠️ הכלי רץ יותר משעה ונעצר — משתמשים במה שהספיק לרדת")
+        log("  ⚠️ הרשת רצה יותר מ-40 דקות ונעצרה — משתמשים במה שהספיק לרדת")
     except Exception as e:
         log(f"  ❌ {str(e)[:200]}")
 
@@ -145,7 +155,7 @@ def prune(folder=None, log=print):
             else: os.remove(path); removed += 1
         elif low.startswith("store"):
             stores.setdefault(top, []).append(path)
-        elif top != "status":
+        elif top not in ("status", "_tmp"):
             os.remove(path); removed += 1
     for top, ps in stores.items():
         for p in sorted(ps)[:-2]: os.remove(p); removed += 1

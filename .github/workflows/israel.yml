@@ -20,17 +20,17 @@ jobs:
       - name: download chains blocked abroad
         env:
           SALKAL_DUMPS: dumps-il
-          SALKAL_KEYS: SHUFERSAL,RAMILEVY,OSHERAD,FRESHMARKET,YOHANANOF,TIVTAAM,KESHET,STOPMARKET,POLIZER,CARREFOUR,YAYNO,VICTORY,HAZI,CITYMARKET,MAHSANI,SUPERYUDA,DORALON,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR
-          # Carrefour publishes its full price files around 05:10, after this run: also take yesterday's folder
-          SALKAL_YESTERDAY_KEYS: CARREFOUR,YAYNO
+          SALKAL_KEYS: SHUFERSAL,RAMILEVY,OSHERAD,FRESHMARKET,YOHANANOF,TIVTAAM,KESHET,STOPMARKET,POLIZER,YAYNO,VICTORY,HAZI,CITYMARKET,MAHSANI,SUPERYUDA,DORALON,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR
           SALKAL_PROCS: "3"
         run: |
           rm -rf dumps-il
+          df -h . | tail -1
           python3 -m venv ~/salkal-venv
           . ~/salkal-venv/bin/activate
           pip install -q -U pip requests lxml
           python -c "import extras; extras.download(); extras.prune()"
           du -sh dumps-il || true
+          df -h . | tail -1
       - uses: actions/upload-artifact@v4
         with:
           name: dumps-il
