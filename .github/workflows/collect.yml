@@ -74,6 +74,13 @@ jobs:
       - run: pip install requests lxml
       - name: memory and disk, every minute
         run: (while true; do echo "[$(date +%H:%M)] $(free -m | awk '/Mem/{print "RAM used " $3 "/" $2 " MB"}') · disk free $(df -h . | awk 'NR==2{print $4}')"; sleep 60; done) &
+      - name: promo files from the Israeli server
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow israel.yml --status success -L 1 --json databaseId,createdAt --jq '.[0] | select((now - (.createdAt | fromdateiso8601)) < 129600) | .databaseId')
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il; else echo "no recent files from the Israeli server"; fi
       - run: python promos.py
         continue-on-error: true
         timeout-minutes: 45
@@ -84,6 +91,7 @@ jobs:
         run: |
           git config user.name "salkal-bot"
           git config user.email "bot@salkal.invalid"
+          rm -rf dumps-il
           rm -f logging.log *_cookies.txt
           git add -A promos promos-report.txt 2>/dev/null || true
           git diff --cached --quiet || git commit -m "promos update"
