@@ -358,8 +358,12 @@ BC_NAMES = defaultdict(Counter)
 BC_TYPE = {}
 BC_LOCK = threading.Lock()
 BC_RE = re.compile(r"^\d{8,14}$")
+# מחיר רגיל למוצרים שבמבצע (בשביל "חוסכים ₪X" במבצעים): רק לברקודים שב-promos/codes.json מהלילה הקודם, ממוצע לכל רשת
+try: PROMO_CODES = set(json.load(open("promos/codes.json", encoding="utf-8")))
+except Exception: PROMO_CODES = set()
+BCP_ACC = defaultdict(dict)
 
-def store_prices(url, session, chain=None):
+def store_prices(url, session, chain=None, top=None):
     root = parse_xml(get(url, session=session, timeout=240).content)
     kg, unit = defaultdict(list), defaultdict(list)
     bkg, bunit = defaultdict(list), defaultdict(list)
@@ -380,6 +384,8 @@ def store_prices(url, session, chain=None):
                 with BC_LOCK:
                     BC_NAMES[code][re.sub(r"\s+", " ", name).strip()] += 1
                     if g: BC_TYPE.setdefault(code, g)
+                    if top and code in PROMO_CODES:
+                        e = BCP_ACC[top].get(code, (0.0, 0)); BCP_ACC[top][code] = (e[0] + p, e[1] + 1)
         kn = key(tidy(name)).split()
         bb = bkg if weighted else bunit             # רמה 3: לפי מילה ספציפית + הסוג הכללי ("נוטלה|ממרח")
         for w in [w for w in kn if w in TOKENS][:3]:
@@ -487,9 +493,14 @@ SUB_BRANDS = {
     "רמי לוי": [(re.compile(r"בית הפירות|ב\.הפירות"), "בית הפירות")],
     "טיב טעם": [(re.compile(r"ליקוט"), "ליקוט טיב טעם"), (_w("דלי"), "טיב טעם")],
     "קשת טעמים": [(re.compile(r"קולינריק"), "קולינריק")],
+    # 20 Dec: brands published inside other chains' files
+    "נתיב החסד": [(re.compile(r"ברכלית"), "ברכלית"), (re.compile(r"ברכל טוב"), "ברכל טוב"), (re.compile(r"ברכל"), "ברכל"), (re.compile(r"שירה"), "שירה מרקט")],
+    "סופר ספיר": [(re.compile(r"סופר ספיר"), "סופר ספיר"), (re.compile(r"סופר זול"), "סופר זול"), (re.compile(r"פארם פלוס"), "פארם פלוס"),
+                  (re.compile(r"המכולת"), "המכולת"), (_w("נטו"), "נטו חיסכון")],
+    "קינג סטור": [(re.compile(r"מיני קינג"), "מיני קינג")],
 }
-NOT_STORE = re.compile(r"online|אונליין|אינטרנט|מרלוג|איפוס|תפעול|משלוח|סיטונ|רב מכר|בזק מחסני מזון|ממ\"?ר", re.I)
-HIDDEN_BRANDS = {"Be", "סופר כרמים", "בית הפירות", "ליקוט טיב טעם", "קולינריק", "דור אלון", "המפיץ סיטונאות"}
+NOT_STORE = re.compile(r"online|אונליין|און ?ליין|אינטרנט|וולט|wolt|תוצרת חקלאית|מרלוג|איפוס|תפעול|משלוח|סיטונ|רב מכר|בזק מחסני מזון|ממ\"?ר", re.I)   # 20 Dec: + Wolt, produce stands
+HIDDEN_BRANDS = {"Be", "סופר כרמים", "בית הפירות", "ליקוט טיב טעם", "קולינריק", "דור אלון", "המפיץ סיטונאות", "פארם פלוס"}
 def brand_of(chain, name):
     """The brand to show for a store, or None when it's left out (not a shop open to the public / a hidden brand)."""
     name = str(name or "")
@@ -503,13 +514,13 @@ def main():
     local = []
     try:   # רשתות שהורדו לתיקייה dumps/ ומהשרת בישראל (קרפור, ויקטורי, חצי חינם, סיטי מרקט, טיב טעם...)
         import extras
-        if not os.path.isdir(extras.DUMPS): extras.download()
+        if not os.path.isdir(extras.DUMPS) and not os.path.isdir(extras.IL_DUMPS): extras.download()   # the Israeli server's files are enough; downloading here only if they're missing
         for chain, stores_list, files in extras.local_sources():
             if files: local.append((chain, lambda st=stores_list, f=files: (st, f, None)))
     except Exception as e:
         report.append(f"❌ רשתות נוספות: {str(e)[:150]}")
     have = {c for c, _ in local}   # a chain that came from the Israeli server isn't fetched again from the shared site (no doubles)
-    sources = [("שופרסל", shufersal_lists)] + [(c, (lambda u=u, p=p: cerberus_lists(u, p))) for c, (u, p) in CERB_CHAINS.items() if c not in have] + local
+    sources = ([("שופרסל", shufersal_lists)] if "שופרסל" not in have else []) + [(c, (lambda u=u, p=p: cerberus_lists(u, p))) for c, (u, p) in CERB_CHAINS.items() if c not in have] + local   # abroad only as a fallback
     for chain, fn in sources:
         try:
             stores_xml, links, sess = fn()
@@ -524,7 +535,7 @@ def main():
             def work(item):
                 sid, url = item
                 b = brand_of(chain, info_of(sid)["name"])
-                try: return sid, store_prices(url, sess, b)                       # level-3 prices are kept per brand too
+                try: return sid, store_prices(url, sess, b, chain)                # level-3 prices are kept per brand too
                 except Exception as e: print("  failed", chain, sid, str(e)[:100]); return sid, None
             with ThreadPoolExecutor(6) as ex:
                 for sid, res in ex.map(work, files.items()):
@@ -606,6 +617,11 @@ def main():
         with open(f"prices/bc/{k}.json", "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
     report.append(f"🔎 ברקודים במאגר לסריקה: {len(BC_NAMES):,}")
+    # מחיר רגיל של מוצרים שבמבצע, לכל רשת (promos.py מחשב ממנו כמה חוסכים)
+    bcp = {ch: {c: round(t / n, 2) for c, (t, n) in d.items() if n} for ch, d in BCP_ACC.items()}
+    with open("prices/bcp.json", "w", encoding="utf-8") as f:
+        json.dump(bcp, f, ensure_ascii=False, separators=(",", ":"))
+    report.append(f"💸 מחירים רגילים למוצרים במבצע: {sum(len(d) for d in bcp.values()):,}")
     report.append(f"🔤 שמות חופשיים שמשויכים למוצר פשוט: {len(alias)}")
     if COVERAGE:
         report.append(f"🆕 שמות פשוטים חדשים שנמצאו אוטומטית: {len(AUTO)} (רשימה ב-prices/auto-names.txt)")

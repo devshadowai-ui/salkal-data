@@ -6,7 +6,7 @@ import glob, os, subprocess, sys, time, traceback
 
 DUMPS = os.environ.get("SALKAL_DUMPS", "dumps")
 IL_DUMPS = "dumps-il"   # files downloaded the same night by the Israeli server (chains blocked outside Israel)
-IL_KEYS = "CARREFOUR,YAYNO,VICTORY,HAZI,MAHSANI,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR,DORALON,TIVTAAM,KESHET,STOPMARKET,POLIZER,YOHANANOF"
+IL_KEYS = "SHUFERSAL,RAMILEVY,OSHERAD,FRESHMARKET,YOHANANOF,TIVTAAM,KESHET,STOPMARKET,POLIZER,CARREFOUR,YAYNO,VICTORY,HAZI,CITYMARKET,MAHSANI,SUPERYUDA,DORALON,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR"   # 20 בדצמבר: הכל מהשרת בישראל
 WANTED = {  # רק רשתות גדולות. מילת מפתח בשם הסקרייפר/התיקייה (בלי קווים תחתונים) -> שם הרשת באפליקציה
     "CARREFOUR": "קרפור", "YAYNO": "קרפור", "VICTORY": "ויקטורי", "HAZI": "חצי חינם", "CITYMARKET": "סיטי מרקט",
     "MAHSANI": "מחסני השוק", "SUPERYUDA": "סופר יודה", "DORALON": "AM:PM", "NETIV": "נתיב החסד",   # סופר-פארם הוצאה (12 בדצמבר)
@@ -15,6 +15,7 @@ WANTED = {  # רק רשתות גדולות. מילת מפתח בשם הסקרי�
     "SALACHDABACH": "סאלח דבאח", "SUPERSAPIR": "סופר ספיר",   # נוספו 16 בדצמבר
     "TIVTAAM": "טיב טעם", "KESHET": "קשת טעמים", "STOPMARKET": "סטופ מרקט", "POLIZER": "פוליצר",
     "YOHANANOF": "יוחננוף",   # נוספו 19 בדצמבר: יורדות מהשרת בישראל (באתר הרגיל לא ירדו)
+    "SHUFERSAL": "שופרסל", "RAMILEVY": "רמי לוי", "OSHERAD": "אושר עד", "FRESHMARKET": "פרשמרקט",   # 20 בדצמבר: האתר של סרברוס חוסם עכשיו גם את GitHub
 }
 
 def chain_of(name):
@@ -43,7 +44,7 @@ try:
     from il_supermarket_scarper.utils import FileTypesFilters
     allt = [t.name for t in FileTypesFilters]
     print("TYPES", ",".join(allt))
-    types = [t for t in allt if "STORE" in t or ("PRICE" in t and "FULL" in t)]
+    types = [t for t in allt if "STORE" in t or (("PRICE" in t or "PROMO" in t) and "FULL" in t)]   # stores, full prices, full promos
 except Exception as e:
     print("no FileTypesFilters", e)
 out = os.environ["STORAGE_PATH"]
@@ -78,7 +79,7 @@ def download(log=print):
     os.makedirs(DUMPS, exist_ok=True)
     env = dict(os.environ)
     env.update({"OUTPUT_MODE": "disk", "STORAGE_PATH": os.path.abspath(DUMPS),
-                "ENABLED_FILE_TYPES": "STORE_FILE,PRICE_FULL_FILE", "NUMBER_OF_PROCESSES": os.environ.get("SALKAL_PROCS", "4")})
+                "ENABLED_FILE_TYPES": "STORE_FILE,PRICE_FULL_FILE,PROMO_FULL_FILE", "NUMBER_OF_PROCESSES": os.environ.get("SALKAL_PROCS", "4")})
     passes = [env]
     late = os.environ.get("SALKAL_YESTERDAY_KEYS", "")
     if late:   # רשתות שמפרסמות את קובצי המחירים המלאים מאוחר בבוקר (קרפור ~05:10): לוקחים גם את התיקייה של אתמול
@@ -89,7 +90,7 @@ def download(log=print):
 
 def _run_pass(env, log):
     try:
-        p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=5400)
+        p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=14400)
         lines = (p.stdout + "\n" + p.stderr).strip().splitlines()
         for ln in [l for l in lines if l.split(" ")[0] in ("VALID", "KW", "DONE", "WHEN", "skip")]:
             log("  " + ln[:300])
@@ -112,9 +113,10 @@ def _summary(t0, log):
         c = counts.setdefault(top, [0, 0, 0])
         if b.startswith("store"): c[0] += 1
         elif b.startswith("pricefull"): c[1] += 1
-        else: c[2] += 1
+        elif b.startswith("promofull"): c[2] += 1
+        else: c[2] += 0
     for top, (s, pf, other) in sorted(counts.items()):
-        log(f"  📁 {top} → {chain_of(top) or '?'}: סניפים {s}, מחירים {pf}, אחר {other}")
+        log(f"  📁 {top} → {chain_of(top) or '?'}: סניפים {s}, מחירים {pf}, מבצעים {other}")
     if not counts: log("  ⚠️ לא ירדו קבצים בכלל")
     # יומני הסטטוס של הכלי – מראים למה רשת לא ירדה
     for path in sorted(glob.glob(os.path.join(DUMPS, "status", "**", "*"), recursive=True)):
@@ -135,8 +137,8 @@ def prune(folder=None, log=print):
         base = os.path.basename(path); low = base.lower(); top = os.path.relpath(path, folder).split(os.sep)[0]
         toks = re.split(r"[-_.]", base)
         di = next((i for i, t in enumerate(toks) if t.isdigit() and len(t) >= 8 and t.startswith("20")), None)
-        if low.startswith("pricefull") and di:
-            k, d = (top, toks[di - 1]), "".join(t for t in toks[di:di + 2] if t.isdigit())
+        if (low.startswith("pricefull") or low.startswith("promofull")) and di:
+            k, d = (top, low[:5], toks[di - 1]), "".join(t for t in toks[di:di + 2] if t.isdigit())
             if k not in newest or d > newest[k][0]:
                 if k in newest: os.remove(newest[k][1]); removed += 1
                 newest[k] = (d, path)
@@ -147,7 +149,7 @@ def prune(folder=None, log=print):
             os.remove(path); removed += 1
     for top, ps in stores.items():
         for p in sorted(ps)[:-2]: os.remove(p); removed += 1
-    log(f"prune: {len(newest)} price files kept, {removed} removed")
+    log(f"prune: {len(newest)} price/promo files kept, {removed} removed")
 
 def local_sources():
     """[(chain, stores_file_bytes, [price_file_paths])] מתוך dumps/ וגם dumps-il/ (מהשרת בישראל)"""
@@ -168,4 +170,16 @@ def local_sources():
     for chain, d in by_chain.items():
         stores = [open(p, "rb").read() for p in sorted(d["stores"])[-3:]]
         out.append((chain, stores, ["file:" + p for p in d["prices"]]))
+    return out
+
+
+def local_promo_sources():
+    """{chain: ["file:<path>", ...]}: the full promo files (PromoFull) the Israeli server downloaded"""
+    out = {}
+    for folder in dict.fromkeys([DUMPS, IL_DUMPS]):
+        for path in glob.glob(os.path.join(folder, "**", "*"), recursive=True):
+            if not os.path.isfile(path) or not os.path.basename(path).lower().startswith("promofull"): continue
+            parts = os.path.relpath(path, folder).split(os.sep)
+            chain = chain_of(parts[0]) or next((chain_of(p) for p in parts if chain_of(p)), None)
+            if chain: out.setdefault(chain, []).append("file:" + path)
     return out

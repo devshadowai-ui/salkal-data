@@ -5,7 +5,7 @@
   promos/p/<רשת>.json   – כל המבצעים של הרשת פעם אחת: { "p": { מזהה: [תיאור, מבצע, מועדון, עד, מ־, מחלקה, שם מוצר, מספר מוצרים] } }
   promos/s/<סניף>.json  – אילו מבצעים יש בסניף: { "c": <רשת>, "ids": [...] }
   שם הקובץ = FNV-1a של "רשת" / "רשת|מספר סניף" (האפליקציה מחשבת אותו דבר).
-רשתות שמגיעות מהשרת בישראל (קרפור, ויקטורי...) עוד לא נכללות – שם יורדים רק קובצי מחירים.
+מאז 20 בדצמבר כל הקבצים מגיעים מהשרת בישראל (dumps-il); הורדה מחו״ל רק לרשת שחסרה שם.
 """
 import glob, html, json, os, re, sys, time
 from collections import Counter, defaultdict
@@ -97,7 +97,13 @@ def load_barcodes():
         except Exception: pass
 
 
-def promos_of(url, session):
+BCP = {}          # prices/bcp.json: {chain: {barcode: regular price}} from prices.py
+CODES = set()     # promos/codes.json: the barcodes in tonight's deals (prices.py prices them next night)
+def reg_price(chain, codes):
+    v = sorted(BCP.get(chain, {}).get(c) for c in codes if BCP.get(chain, {}).get(c))
+    return v[len(v) // 2] if v else 0
+
+def promos_of(url, session, chain=""):
     root = parse_xml(get(url, session=session, timeout=240).content)
     out = []
     for pr in ci_all(root, "promotion"):
@@ -125,6 +131,15 @@ def promos_of(url, session):
         if str(ci_text(pr, "additionaliscoupon")).strip() in ("1", "true", "True"): cond["cp"] = 1
         mx = num(ci_text(pr, "maxqty"))
         if 0 < mx < 50 and mx != minq: cond["mx"] = int(mx)
+        # how much you save off the regular price (when we know it): rp = regular price for the deal's quantity, sv = the saving
+        CODES.update(codes[:5])
+        reg = reg_price(chain, codes[:5])
+        if reg > 0:
+            q = minq if minq > 1 else 1
+            if dp > 0: rp, sv = reg * q, reg * q - dp
+            elif rate > 0: rp, sv = reg, reg * (rate / 100 if rate <= 100 else rate / 10000)
+            else: rp, sv = 0, 0
+            if rp > 0 and 0.1 <= sv < rp * 0.9: cond["rp"], cond["sv"] = round(rp, 2), round(sv, 2)
         d = classify(tidy(name or desc))
         dept = DEPTS[d] if d >= 0 else CATS["other"]
         pid = ci_text(pr, "promotionid") or fnv(desc)
@@ -137,13 +152,24 @@ def promos_of(url, session):
 def main():
     t0 = time.time(); report = []
     load_barcodes()
+    global BCP
+    try: BCP = json.load(open("prices/bcp.json", encoding="utf-8"))
+    except Exception: BCP = {}
     wanted = set()                       # only the branches the app already shows (prices/c)
     for f in glob.glob("prices/c/*.json"):
         for s in json.load(open(f, encoding="utf-8"))["stores"]:
             if "id" in s: wanted.add((s["chain"], int(s["id"])))
     if not wanted:
         print("אין מזהי סניפים ב-prices/c (צריך להריץ קודם את prices.py המעודכן)"); sys.exit(0)
-    sources = [("שופרסל", shufersal_links)] + [(c, (lambda u=u, p=p: cerberus_links(u, p))) for c, (u, p) in CERB_CHAINS.items()]
+    # every chain's promo files come from the Israeli server (dumps-il); downloading from abroad only for a chain that's missing there
+    try:
+        import extras
+        local = extras.local_promo_sources()
+    except Exception as e:
+        local = {}; report.append(f"⚠️ קבצים מהשרת בישראל: {str(e)[:120]}")
+    sources = [(c, (lambda ls=ls: (ls, None))) for c, ls in local.items()]
+    if "שופרסל" not in local: sources.append(("שופרסל", shufersal_links))
+    sources += [(c, (lambda u=u, p=p: cerberus_links(u, p))) for c, (u, p) in CERB_CHAINS.items() if c not in local]
     os.makedirs("promos/p", exist_ok=True); os.makedirs("promos/s", exist_ok=True)
     new_files = set()
     for chain, fn in sources:
@@ -155,7 +181,7 @@ def main():
             def work(item):
                 sid, url = item
                 if time.time() - t0 > BUDGET: return sid, None
-                try: return sid, promos_of(url, sess)
+                try: return sid, promos_of(url, sess, chain)
                 except Exception as e: print("  failed", chain, sid, str(e)[:100]); return sid, None
             with ThreadPoolExecutor(6) as ex:
                 for sid, res in ex.map(work, files.items()):
@@ -198,6 +224,9 @@ def main():
             if os.path.exists(f"promos/s/{h}.json"):
                 near.append([round(s["lat"], 5), round(s["lon"], 5), s["chain"], s.get("name", ""), s.get("addr", ""), d.get("city", ""), h])
     json.dump({"updated": TODAY.isoformat(), "s": near}, open("promos/stores.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(sorted(CODES), open("promos/codes.json", "w", encoding="utf-8"), separators=(",", ":"))
+    saved = sum(1 for f in glob.glob("promos/p/*.json") for r in json.load(open(f, encoding="utf-8"))["p"].values() if len(r) > 8 and isinstance(r[8], dict) and "sv" in r[8])
+    report.append(f"💸 מבצעים עם חיסכון מהמחיר הרגיל: {saved:,} · ברקודים במבצעים: {len(CODES):,}")
     report.append(f"📍 סניפים עם מבצעים במפה: {len(near)}")
     summary = [f"מבצעים עודכנו: {TODAY}", ""] + report + [f"\nזמן ריצה: {time.time() - t0:.0f} שניות"]
     open("promos-report.txt", "w", encoding="utf-8").write("\n".join(summary)); print("\n".join(summary))
