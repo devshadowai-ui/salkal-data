@@ -1,0 +1,207 @@
+"""מבצעים לפי סניף (קובצי PromoFull שהרשתות מפרסמות לפי חוק שקיפות המחירים).
+
+רץ אחרי prices.py (צריך את prices/c עם מזהה הסניף ואת prices/bc לשמות המוצרים).
+כותב:
+  promos/p/<רשת>.json   – כל המבצעים של הרשת פעם אחת: { "p": { מזהה: [תיאור, מבצע, מועדון, עד, מ־, מחלקה, שם מוצר, מספר מוצרים] } }
+  promos/s/<סניף>.json  – אילו מבצעים יש בסניף: { "c": <רשת>, "ids": [...] }
+  שם הקובץ = FNV-1a של "רשת" / "רשת|מספר סניף" (האפליקציה מחשבת אותו דבר).
+רשתות שמגיעות מהשרת בישראל (קרפור, ויקטורי...) עוד לא נכללות – שם יורדים רק קובצי מחירים.
+"""
+import glob, html, json, os, re, sys, time
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+
+import requests
+from collect import get, parse_xml, ci_all, ci_text, CERB, CERB_CHAINS, UA, _tok, classify, tidy, JUNK_RE, DEPTS, CATS
+
+BUDGET = int(os.environ.get("PROMO_BUDGET_SEC", "2100"))   # stop starting new downloads after ~35 minutes
+MAX_PER_STORE = 900
+PROMO_RE = re.compile(r"PromoFull(\d+)((?:-\d+)+)", re.I)
+TODAY = (datetime.now(timezone.utc) + timedelta(hours=2)).date()
+
+
+def fnv(s):
+    h = 0x811c9dc5
+    for ch in s:
+        h ^= ord(ch)
+        h = (h * 0x01000193) & 0xffffffff
+    return format(h, "08x")
+
+
+def file_info(name):
+    m = PROMO_RE.search(name)
+    if not m: return None
+    parts = m.group(2).strip("-").split("-")
+    if len(parts) >= 3 and len(parts[-2]) == 8: return int(parts[-3]), parts[-2] + parts[-1]
+    if len(parts) >= 2 and len(parts[-1]) >= 12: return int(parts[-2]), parts[-1]
+    return None
+
+
+def latest_by_store(links):
+    best = {}
+    for u in links:
+        inf = file_info(u.split("/")[-1].split("?")[0])
+        if inf and (inf[0] not in best or inf[1] > best[inf[0]][0]): best[inf[0]] = (inf[1], u)
+    return {sid: u for sid, (d, u) in best.items()}
+
+
+# ---------- where the files are ----------
+def shufersal_links():
+    links = []
+    for page in range(1, 200):
+        r = get(f"https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=4&storeId=0&page={page}")   # 4 = PromoFull
+        found = re.findall(r'href="(https://[^"]+?\.(?:gz|xml|zip)[^"]*)"', r.text)
+        if not found: break
+        links += [html.unescape(u) for u in found]
+    return links, None
+
+
+def cerberus_links(user, pw):
+    for k in range(4):
+        try:
+            s = requests.Session(); s.headers["User-Agent"] = UA; s.verify = False
+            t = _tok(s.get(CERB + "/login", timeout=60).text)
+            s.post(CERB + "/login/user", data={"r": "", "username": user, "password": pw, "Submit": "Sign in", "csrftoken": t}, timeout=60)
+            t = _tok(s.get(CERB + "/file", timeout=60).text)
+            r = s.post(CERB + "/file/json/dir", data={"sEcho": 1, "iColumns": 5, "sColumns": ",,,,", "iDisplayStart": 0,
+                       "iDisplayLength": 100000, "mDataProp_0": "fname", "mDataProp_1": "type", "mDataProp_2": "size",
+                       "mDataProp_3": "ftime", "mDataProp_4": "", "sSearch": "", "bRegex": "false", "iSortingCols": 0,
+                       "cd": "/", "csrftoken": t}, timeout=120)
+            names = [f["fname"] for f in r.json().get("aaData", [])]
+            return [CERB + "/file/d/" + n for n in names if n.lower().startswith("promofull")], s
+        except Exception:
+            if k == 3: raise
+            time.sleep(30 * (k + 1))
+
+
+# ---------- reading a promo file ----------
+def num(x):
+    try: return float(str(x).replace(",", "."))
+    except (TypeError, ValueError): return 0.0
+
+
+def fmt(x): return str(int(x)) if x == int(x) else f"{x:.2f}".rstrip("0").rstrip(".")
+
+
+def date_of(s):
+    s = (s or "").strip()[:10]
+    try: return datetime.strptime(s, "%Y-%m-%d").date()
+    except ValueError: return None
+
+
+BC = {}
+def load_barcodes():
+    for f in glob.glob("prices/bc/*.json"):
+        try: BC.update(json.load(open(f, encoding="utf-8")))
+        except Exception: pass
+
+
+def promos_of(url, session):
+    root = parse_xml(get(url, session=session, timeout=240).content)
+    out = []
+    for pr in ci_all(root, "promotion"):
+        desc = re.sub(r"\s+", " ", html.unescape(ci_text(pr, "promotiondescription"))).strip()
+        if not desc or JUNK_RE.search(desc): continue
+        start, end = date_of(ci_text(pr, "promotionstartdate")), date_of(ci_text(pr, "promotionenddate"))
+        if end and end < TODAY: continue
+        if start and start > TODAY + timedelta(days=3): continue
+        codes = [ci_text(i, "itemcode").lstrip("0") for i in ci_all(pr, "item")]
+        codes = [c for c in codes if c]
+        name = next((BC[c][0] for c in codes if c in BC), "")
+        if name and JUNK_RE.search(name): continue
+        minq, dp, rate = num(ci_text(pr, "minqty")), num(ci_text(pr, "discountedprice")), num(ci_text(pr, "discountrate"))
+        if dp > 0: deal = f"{fmt(minq)} ב־{fmt(dp)} ₪" if minq > 1 else f"{fmt(dp)} ₪"
+        elif rate > 0: deal = f"{fmt(rate / 100 if rate > 100 else rate)}% הנחה"
+        else: deal = ""
+        # who the deal is for: 0 everyone · 1 the chain's club · 2 the chain's credit card · 3 other terms (the highest one listed)
+        clubs = [(e.text or "").strip() for e in ci_all(pr, "clubid")]
+        kinds = [int(m.group(1)) for c in clubs for m in [re.match(r"^\s*(\d+)", c)] if m]
+        club = max([k for k in kinds if k in (1, 2, 3)] or [0])
+        # extra terms, only when the file states them: minimum basket, coupon needed, most units per customer
+        cond = {}
+        mb = num(ci_text(pr, "additionalminbasketamount"))
+        if mb > 0: cond["mb"] = int(mb) if mb == int(mb) else round(mb, 2)
+        if str(ci_text(pr, "additionaliscoupon")).strip() in ("1", "true", "True"): cond["cp"] = 1
+        mx = num(ci_text(pr, "maxqty"))
+        if 0 < mx < 50 and mx != minq: cond["mx"] = int(mx)
+        d = classify(tidy(name or desc))
+        dept = DEPTS[d] if d >= 0 else CATS["other"]
+        pid = ci_text(pr, "promotionid") or fnv(desc)
+        rec = [desc[:90], deal, club, end.isoformat() if end else "", start.isoformat() if start else "", dept, name[:70], len(codes)]
+        if cond: rec.append(cond)
+        out.append((pid, rec))
+    return out
+
+
+def main():
+    t0 = time.time(); report = []
+    load_barcodes()
+    wanted = set()                       # only the branches the app already shows (prices/c)
+    for f in glob.glob("prices/c/*.json"):
+        for s in json.load(open(f, encoding="utf-8"))["stores"]:
+            if "id" in s: wanted.add((s["chain"], int(s["id"])))
+    if not wanted:
+        print("אין מזהי סניפים ב-prices/c (צריך להריץ קודם את prices.py המעודכן)"); sys.exit(0)
+    sources = [("שופרסל", shufersal_links)] + [(c, (lambda u=u, p=p: cerberus_links(u, p))) for c, (u, p) in CERB_CHAINS.items()]
+    os.makedirs("promos/p", exist_ok=True); os.makedirs("promos/s", exist_ok=True)
+    new_files = set()
+    for chain, fn in sources:
+        if time.time() - t0 > BUDGET: report.append(f"⏱️ {chain}: לא הספיק"); continue
+        try:
+            links, sess = fn()
+            files = {sid: u for sid, u in latest_by_store(links).items() if (chain, sid) in wanted}
+            allp, per_store = {}, {}
+            def work(item):
+                sid, url = item
+                if time.time() - t0 > BUDGET: return sid, None
+                try: return sid, promos_of(url, sess)
+                except Exception as e: print("  failed", chain, sid, str(e)[:100]); return sid, None
+            with ThreadPoolExecutor(6) as ex:
+                for sid, res in ex.map(work, files.items()):
+                    if not res: continue
+                    ids = []
+                    for pid, row in res[:MAX_PER_STORE]:
+                        k = pid if allp.get(pid, row) == row else pid + "_" + fnv(row[0])
+                        allp[k] = row; ids.append(k)
+                    per_store[sid] = ids
+            if not per_store:
+                report.append(f"⚠️ {chain}: לא ירדו קובצי מבצעים"); print(report[-1], flush=True); continue
+            ch = fnv(chain)
+            json.dump({"chain": chain, "updated": TODAY.isoformat(), "p": allp}, open(f"promos/p/{ch}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+            new_files.add(f"promos/p/{ch}.json")
+            for sid, ids in per_store.items():
+                fn_ = f"promos/s/{fnv(f'{chain}|{sid}')}.json"
+                json.dump({"c": ch, "ids": ids}, open(fn_, "w", encoding="utf-8"), separators=(",", ":"))
+                new_files.add(fn_)
+            avg = sum(len(v) for v in per_store.values()) / len(per_store)
+            clubs = sum(1 for r in allp.values() if r[2])
+            named = sum(1 for r in allp.values() if r[6])
+            report.append(f"✅ {chain}: {len(per_store)} סניפים, {len(allp)} מבצעים שונים, ממוצע {avg:.0f} לסניף · מועדון {clubs} · עם שם מוצר {named}")
+        except Exception as e:
+            report.append(f"❌ {chain}: {str(e)[:150]}")
+        print(report[-1], flush=True)
+    # files of branches/chains that had no promos tonight are removed, so nothing old is shown
+    done = {fnv(c) for c, _ in sources if f"promos/p/{fnv(c)}.json" in new_files}
+    for f in glob.glob("promos/s/*.json"):
+        if f in new_files: continue
+        try: c = json.load(open(f, encoding="utf-8")).get("c")
+        except Exception: c = None
+        if c is None or c in done: os.remove(f)
+    # a light map of the branches that have promos: the app and the shopper's link find the nearest one without the big price files
+    near = []
+    for f in glob.glob("prices/c/*.json"):
+        d = json.load(open(f, encoding="utf-8"))
+        for s in d["stores"]:
+            if "id" not in s or s.get("lat") is None: continue
+            h = fnv(f"{s['chain']}|{int(s['id'])}")
+            if os.path.exists(f"promos/s/{h}.json"):
+                near.append([round(s["lat"], 5), round(s["lon"], 5), s["chain"], s.get("name", ""), s.get("addr", ""), d.get("city", ""), h])
+    json.dump({"updated": TODAY.isoformat(), "s": near}, open("promos/stores.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    report.append(f"📍 סניפים עם מבצעים במפה: {len(near)}")
+    summary = [f"מבצעים עודכנו: {TODAY}", ""] + report + [f"\nזמן ריצה: {time.time() - t0:.0f} שניות"]
+    open("promos-report.txt", "w", encoding="utf-8").write("\n".join(summary)); print("\n".join(summary))
+
+
+if __name__ == "__main__":
+    main()
