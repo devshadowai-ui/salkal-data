@@ -1,14 +1,14 @@
-מבצעים עודכנו: 2026-12-19
+מבצעים עודכנו: 2026-12-20
 
-✅ שופרסל: 322 סניפים, 8884 מבצעים שונים, ממוצע 847 לסניף · מועדון 16 · עם שם מוצר 0
-✅ רמי לוי: 55 סניפים, 4085 מבצעים שונים, ממוצע 900 לסניף · מועדון 0 · עם שם מוצר 0
-⚠️ יוחננוף: לא ירדו קובצי מבצעים
-✅ אושר עד: 21 סניפים, 1424 מבצעים שונים, ממוצע 814 לסניף · מועדון 0 · עם שם מוצר 0
-⚠️ טיב טעם: לא ירדו קובצי מבצעים
-⚠️ קשת טעמים: לא ירדו קובצי מבצעים
-⚠️ סטופ מרקט: לא ירדו קובצי מבצעים
-✅ פרשמרקט: 4 סניפים, 1614 מבצעים שונים, ממוצע 889 לסניף · מועדון 2 · עם שם מוצר 0
-⚠️ פוליצר: לא ירדו קובצי מבצעים
-📍 סניפים עם מבצעים במפה: 396
+✅ שופרסל: 322 סניפים, 8876 מבצעים שונים, ממוצע 847 לסניף · מועדון 12 · עם שם מוצר 0
+❌ רמי לוי: HTTPSConnectionPool(host='url.publishedprices.co.il', port=443): Max retries exceeded with url: /login (Caused by ConnectTimeoutError(<HTTPSConnection
+❌ יוחננוף: HTTPSConnectionPool(host='url.publishedprices.co.il', port=443): Max retries exceeded with url: /login (Caused by ConnectTimeoutError(<HTTPSConnection
+❌ אושר עד: HTTPSConnectionPool(host='url.publishedprices.co.il', port=443): Max retries exceeded with url: /login (Caused by ConnectTimeoutError(<HTTPSConnection
+❌ טיב טעם: HTTPSConnectionPool(host='url.publishedprices.co.il', port=443): Max retries exceeded with url: /login (Caused by ConnectTimeoutError(<HTTPSConnection
+❌ קשת טעמים: HTTPSConnectionPool(host='url.publishedprices.co.il', port=443): Max retries exceeded with url: /login (Caused by ConnectTimeoutError(<HTTPSConnection
+⏱️ סטופ מרקט: לא הספיק
+⏱️ פרשמרקט: לא הספיק
+⏱️ פוליצר: לא הספיק
+📍 סניפים עם מבצעים במפה: 317
 
-זמן ריצה: 323 שניות
+זמן ריצה: 2280 שניות
