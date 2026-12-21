@@ -126,10 +126,11 @@ def promos_of(url, session, chain=""):
     for pr in prs:
         desc = re.sub(r"\s+", " ", html.unescape(_field(pr, "promotiondescription"))).strip()
         if not desc or JUNK_RE.search(desc): continue
-        start, end = date_of(_field(pr, "promotionstartdate")), date_of(_field(pr, "promotionenddate"))
+        start = date_of(_field(pr, "promotionstartdate") or _field(pr, "promotionstartdatetime"))
+        end = date_of(_field(pr, "promotionenddate") or _field(pr, "promotionenddatetime"))   # most chains: …DateTime
         if end and end < TODAY: continue
         if start and start > TODAY + timedelta(days=3): continue
-        codes = [_field(i, "itemcode").lstrip("0") for i in ci_all(pr, "item")]
+        codes = [_field(i, "itemcode").lstrip("0") for i in ci_all(pr, "item") + ci_all(pr, "promotionitem")]   # <Item> (Cerberus) or Groups/Group/PromotionItems/<PromotionItem>
         codes = [c for c in codes if c]
         name = next((BC[c][0] for c in codes if c in BC), "")
         if name and JUNK_RE.search(name): continue
