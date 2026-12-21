@@ -1,0 +1,28 @@
+name: אבחון רשתות
+
+# Run by hand: checks from the Israeli server why a chain doesn't arrive (login, files, dates). Changes no data.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: [self-hosted, israel]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: diagnose
+        run: |
+          python3 -m venv ~/salkal-venv
+          . ~/salkal-venv/bin/activate
+          pip install -q -U pip requests lxml il-supermarket-scraper
+          pip show il-supermarket-scraper | head -2
+          python diagnose.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag
+          path: diag.txt
+          retention-days: 7

@@ -157,17 +157,18 @@ def _folder_counts():
 # "סניף 12" with no town. Fetch the newest Stores file of each Cerberus chain straight from its FTP (from Israel).
 CERB_FTP = {"RamiLevy": ("RamiLevi", ""), "Yohananof": ("yohananof", ""), "Osherad": ("osherad", ""), "TivTaam": ("TivTaam", ""),
             "Keshet": ("Keshet", ""), "StopMarket": ("Stop_Market", ""), "FreshMarketAndSuperDosh": ("freshmarket", ""),
-            "Polizer": ("politzer", ""), "DorAlon": ("doralon", ""), "SalachDabach": ("SalachD", "12345"), "SuperYuda": ("yuda_ho", "Yud@147")}
+            "Polizer": ("politzer", ""), "DorAlon": ("doralon", ""), "SalachDabach": ("SalachD", "12345"), "SuperYuda": ("yuda_ho", "Yud@147", "/Yuda")}
 # (the same public logins the download tool uses — the chains publish them for the price-transparency law)
 
 def fetch_cerberus_stores(log=print):
     import ftplib
-    for folder, (user, pw) in CERB_FTP.items():
+    for folder, (user, pw, *path) in CERB_FTP.items():
         dest = os.path.join(DUMPS, folder)
         if glob.glob(os.path.join(dest, "**", "[Ss]tore*"), recursive=True): continue   # the tool already brought one
         try:
             ftp = ftplib.FTP_TLS("url.retail.publishedprices.co.il", timeout=60)
             ftp.login(user, pw); ftp.prot_p()
+            if path: ftp.cwd(path[0])           # Super Yuda keeps its files in /Yuda
             names = sorted([n for n in ftp.nlst() if n.lower().startswith("stores")], reverse=True)
             if not names: log(f"  ⚠️ {folder}: אין קובץ סניפים בשרת"); ftp.quit(); continue
             os.makedirs(dest, exist_ok=True)
