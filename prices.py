@@ -567,7 +567,11 @@ SUB_BRANDS = {
                 (_w("חביב"), "חביב"), (re.compile(r"טיפ טו[בפ]"), "טיפ טוב"), (re.compile(r"היפר דודו"), "היפר דודו"), (re.compile(r"סופר כרמים"), "סופר כרמים")],
     "AM:PM": [(re.compile(r"am\W*pm", re.I), "AM:PM"), (re.compile(r"."), "דור אלון")],
     "רמי לוי": [(re.compile(r"בית הפירות|ב\.הפירות"), "בית הפירות")],
-    "טיב טעם": [(re.compile(r"ליקוט"), "ליקוט טיב טעם"), (_w("דלי"), "טיב טעם")],
+    "טיב טעם": [(re.compile(r"ליקוט"), "ליקוט טיב טעם"), (_w("דלי"), "טיב טעם דלי")],
+    # 21 Dec: Carrefour's file also holds Yeinot Bitan's formats; each branch shows the sign on its door
+    "קרפור": [(re.compile(r"יינות ביתן|ביתן"), "יינות ביתן"), (re.compile(r"קוויק|quik", re.I), "קוויק"), (re.compile(r"שוק מהדרין"), "שוק מהדרין"),
+             (re.compile(r"^\s*בעיר\b"), "יינות ביתן"), (re.compile(r"סיטי(?!.*סינמה)|^(?!.*סינמה).*\bcity\b", re.I), "קרפור סיטי"),
+             (re.compile(r"מרקט"), "קרפור מרקט"), (re.compile(r"היפר"), "קרפור היפר")],
     "קשת טעמים": [(re.compile(r"קולינריק"), "קולינריק")],
     # 20 Dec: brands published inside other chains' files
     "נתיב החסד": [(re.compile(r"ברכלית"), "ברכלית"), (re.compile(r"ברכל טוב"), "ברכל טוב"), (re.compile(r"ברכל"), "ברכל"), (re.compile(r"שירה"), "שירה מרקט")],

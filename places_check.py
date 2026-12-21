@@ -10,6 +10,12 @@ Cost: one Text Search (Pro) per such branch per run; a few hundred a month, insi
 import glob, json, math, os, re, sys, time
 from datetime import date, datetime
 import requests
+try:
+    from prices import SUB_BRANDS          # the sign on the door (same mapping as the app)
+except Exception:
+    SUB_BRANDS = {}
+def brand_of(chain, name):
+    return next((b for r, b in SUB_BRANDS.get(chain, []) if r.search(name or "")), chain)
 
 KEY = os.environ.get("GOOGLE_PLACES_KEY", "")
 OUT = "places/google.json"
@@ -39,7 +45,7 @@ def main():
     total = len(stores)
     if os.environ.get("PLACES_ALL") != "1": stores = [s for s in stores if need(s)]   # one-time full comparison: PLACES_ALL=1
     print(f"סניפים לבדיקה: {len(stores)} מתוך {total} (חסר מיקום / מיקום משוער)")
-    out, closed, moved, notfound, errs, asked = {}, [], [], [], 0, 0
+    out, closed, moved, notfound, signs, errs, asked = {}, [], [], [], [], 0, 0
     sess = requests.Session()
     sess.headers.update({"X-Goog-Api-Key": KEY, "X-Goog-FieldMask": FIELDS, "Content-Type": "application/json"})
     for s in stores:
@@ -55,7 +61,8 @@ def main():
         except Exception as e:
             errs += 1; print("  ⚠️", str(e)[:120]); continue
         ours = (s["lat"], s["lon"]) if s.get("lat") is not None else None
-        brand = words(s["chain"]) | words(s.get("name", "").split(" ")[0])
+        ours_brand = brand_of(s["chain"], s.get("name", ""))
+        brand = words(s["chain"]) | words(ours_brand) | words(s.get("name", "").split(" ")[0])
         best = None
         for c in cands:
             loc = c.get("location") or {}
@@ -70,6 +77,9 @@ def main():
             continue
         c, ll = best
         out[k] = {"pid": c["id"], "lat": round(ll[0], 5), "lon": round(ll[1], 5), "t": TODAY.isoformat()}
+        gname = (c.get("displayName") or {}).get("text", "")
+        if gname and not (words(ours_brand) & words(gname)):
+            signs.append(f"{s['chain']}: {s.get('name','')} ({s['city']}) — אצלנו \"{ours_brand}\", בגוגל \"{gname}\"")
         st = c.get("businessStatus", "")
         if st in ("CLOSED_PERMANENTLY", "CLOSED_TEMPORARILY"):
             closed.append(f"{'סגור לצמיתות' if st == 'CLOSED_PERMANENTLY' else 'סגור זמנית'} · {s['chain']}: {s.get('name','')} ({s['city']})")
@@ -86,6 +96,7 @@ def main():
     rep = [f"בדיקת סניפים מול Google · {TODAY}", f"נבדקו {len(stores)} סניפים (מתוך {total}) · נמצאו: {sum(1 for v in out.values() if 't' in v and v['t'] == TODAY.isoformat())} · פניות: {asked} · שגיאות: {errs}", ""]
     rep += [f"🚫 סניפים ש-Google מסמנת כסגורים ({len(closed)}):"] + ["  " + x for x in closed] + [""]
     rep += [f"📍 מיקום אצלנו רחוק מ-Google ביותר מ-1 ק״מ ({len(moved)}) — מעכשיו האפליקציה משתמשת במיקום של Google:"] + ["  " + x for x in moved[:150]] + [""]
+    rep += [f"🪧 השם על השלט שונה ממה שמוצג אצלנו ({len(signs)}) — לבדוק ולתקן במיפוי המותגים:"] + ["  " + x for x in signs[:200]] + [""]
     rep += [f"❓ לא נמצאו ב-Google ({len(notfound)}):"] + ["  " + x for x in notfound[:150]]
     if os.environ.get("PLACES_ALL") == "1" and not errs:
         hours_compare(sess, {k: v["pid"] for k, v in out.items() if "pid" in v}, rep)
