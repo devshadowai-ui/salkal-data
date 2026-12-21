@@ -559,6 +559,29 @@ def main():
             report.append(f"❌ {chain}: {str(e)[:150]}")
         print(report[-1], flush=True)
 
+    # A chain never disappears: if tonight a chain brought far fewer branches than last time (a site was down, a login failed),
+    # its branches and prices from the previous update stay — the report says so, and the alert step tells Tal.
+    try:
+        prev, prev_idx = defaultdict(list), {}
+        for fn in os.listdir("prices/c") if os.path.isdir("prices/c") else []:
+            try: d = json.load(open(os.path.join("prices/c", fn), encoding="utf-8"))
+            except Exception: continue
+            for st in d.get("stores", []):
+                prev[st["chain"]].append(dict(st, city="" if d.get("city") == "לא ידוע" else d.get("city", ""), kept=1))
+        try: prev_idx = json.load(open("prices/index.json", encoding="utf-8")).get("chains", {})
+        except Exception: pass
+        now_n = Counter(st["chain"] for st in stores_all)
+        for ch, old in prev.items():
+            if now_n.get(ch, 0) >= 0.6 * len(old): continue
+            stores_all = [st for st in stores_all if st["chain"] != ch] + old
+            for b in [b for b, v in chains.items() if b == ch or v.get("of") == ch]: del chains[b]
+            for b, v in prev_idx.items():
+                if b == ch or v.get("of") == ch: chains[b] = v
+            report.append(f"♻️ {ch}: הלילה ירדו רק {now_n.get(ch, 0)} סניפים (בפעם הקודמת {len(old)}) — נשארו המחירים מהעדכון הקודם")
+            print(report[-1], flush=True)
+    except Exception as e:
+        report.append(f"⚠️ גיבוי רשתות: {str(e)[:150]}")
+
     if len(stores_all) < 50:
         print("מעט מדי סניפים — לא מעדכן"); sys.exit(1)
 
@@ -578,7 +601,7 @@ def main():
     city_index = []
     for n, (city, sts) in enumerate(cities):
         with open(f"prices/c/{n}.json", "w", encoding="utf-8") as f:
-            json.dump({"city": city, "stores": [{k: s[k] for k in ("chain", "name", "addr", "g", "lat", "lon", "id") if k in s} for s in sts]},
+            json.dump({"city": city, "stores": [{k: s[k] for k in ("chain", "name", "addr", "g", "lat", "lon", "id", "kept") if k in s} for s in sts]},
                       f, ensure_ascii=False, separators=(",", ":"))
         pts = [(s["lat"], s["lon"]) for s in sts if "lat" in s]
         entry = {"name": city, "file": n, "stores": len(sts)}

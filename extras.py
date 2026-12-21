@@ -82,21 +82,77 @@ def download(log=print):
     env = dict(os.environ)
     env.update({"OUTPUT_MODE": "disk", "STORAGE_PATH": os.path.abspath(DUMPS),
                 "ENABLED_FILE_TYPES": "STORE_FILE,PRICE_FULL_FILE,PROMO_FULL_FILE", "NUMBER_OF_PROCESSES": os.environ.get("SALKAL_PROCS", "4")})
-    # 21 Dec: one chain at a time, only yesterday's and today's files, and pruning after each chain,
-    # so the small server's disk never fills up (on 20 Dec it ran out and the last chains never downloaded)
+    # 21 Dec (b): one chain at a time and pruning after each chain keep the small disk safe, so there is no date filter any more
+    # (the tool's date filter missed most files of Carrefour, Victory, Fresh Market and AM:PM). A chain that brings no new
+    # price files is tried once more a minute later. dumps-il/health.json records what each chain brought.
     tmp = os.path.abspath(os.path.join(DUMPS, "_tmp"))
     keys = [k for k in env.get("SALKAL_KEYS", "").split(",") if k] or [""]
+    health = {}
     for key in keys:
-        for when in ("yesterday", "today"):
+        for attempt in (1, 2):
+            before = _price_files()
             os.makedirs(tmp, exist_ok=True)
-            e = dict(env, SALKAL_WHEN=when, TMPDIR=tmp, TEMP=tmp, TMP=tmp)
+            e = dict(env, SALKAL_WHEN="", TMPDIR=tmp, TEMP=tmp, TMP=tmp)
             if key: e["SALKAL_KEYS"] = key
-            log(f"⬇️ {key or 'all'} · {when}")
+            log(f"⬇️ {key or 'all'}" + (" · ניסיון שני" if attempt == 2 else ""))
             _run_pass(e, log)
             shutil.rmtree(tmp, ignore_errors=True)
-        try: prune(log=log)
-        except Exception as x: log(f"  ⚠️ prune: {x}")
+            try: prune(log=log)
+            except Exception as x: log(f"  ⚠️ prune: {x}")
+            got = _price_files() - before
+            if got or attempt == 2: break
+            log(f"  ↻ {key}: לא ירדו קבצי מחירים חדשים — מנסים שוב בעוד דקה"); time.sleep(60)
+        health[key] = len(got)
+    try: fetch_cerberus_stores(log)
+    except Exception as x: log(f"  ⚠️ קובצי סניפים מ-Cerberus: {str(x)[:150]}")
     _summary(t0, log)
+    try:
+        import json
+        json.dump({"new_price_files": health, "folders": _folder_counts(), "t": time.time()},
+                  open(os.path.join(DUMPS, "health.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    except Exception as x: log(f"  ⚠️ health: {x}")
+
+def _price_files():
+    return {p for p in glob.glob(os.path.join(DUMPS, "**", "*"), recursive=True)
+            if os.path.isfile(p) and os.path.basename(p).lower().startswith("pricefull")}
+
+def _folder_counts():
+    """{top folder: {"chain": app name, "stores": n, "price": n, "promo": n, "sample": [file names]}}"""
+    out = {}
+    for path in glob.glob(os.path.join(DUMPS, "**", "*"), recursive=True):
+        if not os.path.isfile(path): continue
+        top = os.path.relpath(path, DUMPS).split(os.sep)[0]
+        if top in ("status", "_tmp") or top.endswith(".json"): continue
+        b = os.path.basename(path); low = b.lower()
+        d = out.setdefault(top, {"chain": chain_of(top), "stores": 0, "price": 0, "promo": 0, "sample": []})
+        if low.startswith("store"): d["stores"] += 1
+        elif low.startswith("pricefull"): d["price"] += 1
+        elif low.startswith("promofull"): d["promo"] += 1
+        if len(d["sample"]) < 3 and low.startswith("pricefull"): d["sample"].append(b)
+    return out
+
+# Cerberus (url.retail.publishedprices.co.il): the price files come down, but without the branch list the app shows
+# "סניף 12" with no town. Fetch the newest Stores file of each Cerberus chain straight from its FTP (from Israel).
+CERB_FTP = {"RamiLevy": ("RamiLevi", ""), "Yohananof": ("yohananof", ""), "Osherad": ("osherad", ""), "TivTaam": ("TivTaam", ""),
+            "Keshet": ("Keshet", ""), "StopMarket": ("Stop_Market", ""), "FreshMarketAndSuperDosh": ("freshmarket", ""),
+            "Polizer": ("politzer", ""), "DorAlon": ("doralon", ""), "SalachDabach": ("SalachD", "12345"), "SuperYuda": ("yuda_ho", "Yud@147")}
+# (the same public logins the download tool uses — the chains publish them for the price-transparency law)
+
+def fetch_cerberus_stores(log=print):
+    import ftplib
+    for folder, (user, pw) in CERB_FTP.items():
+        dest = os.path.join(DUMPS, folder)
+        if glob.glob(os.path.join(dest, "**", "[Ss]tore*"), recursive=True): continue   # the tool already brought one
+        try:
+            ftp = ftplib.FTP_TLS("url.retail.publishedprices.co.il", timeout=60)
+            ftp.login(user, pw); ftp.prot_p()
+            names = sorted([n for n in ftp.nlst() if n.lower().startswith("stores")], reverse=True)
+            if not names: log(f"  ⚠️ {folder}: אין קובץ סניפים בשרת"); ftp.quit(); continue
+            os.makedirs(dest, exist_ok=True)
+            with open(os.path.join(dest, names[0]), "wb") as f: ftp.retrbinary("RETR " + names[0], f.write)
+            ftp.quit(); log(f"  🏪 {folder}: {names[0]}")
+        except Exception as x:
+            log(f"  ⚠️ {folder}: קובץ סניפים לא ירד ({str(x)[:90]})")
 
 def _run_pass(env, log):
     try:
@@ -148,14 +204,15 @@ def prune(folder=None, log=print):
         toks = re.split(r"[-_.]", base)
         di = next((i for i, t in enumerate(toks) if t.isdigit() and len(t) >= 8 and t.startswith("20")), None)
         if (low.startswith("pricefull") or low.startswith("promofull")) and di:
-            k, d = (top, low[:5], toks[di - 1]), "".join(t for t in toks[di:di + 2] if t.isdigit())
+            chain_id = re.sub(r"\D", "", toks[0])
+            k, d = (top, low[:5], chain_id, toks[di - 1]), "".join(t for t in toks[di:di + 2] if t.isdigit())
             if k not in newest or d > newest[k][0]:
                 if k in newest: os.remove(newest[k][1]); removed += 1
                 newest[k] = (d, path)
             else: os.remove(path); removed += 1
         elif low.startswith("store"):
             stores.setdefault(top, []).append(path)
-        elif top not in ("status", "_tmp"):
+        elif top not in ("status", "_tmp", "health.json"):
             os.remove(path); removed += 1
     for top, ps in stores.items():
         for p in sorted(ps)[:-2]: os.remove(p); removed += 1

@@ -4,7 +4,7 @@
   catalog.json  — כל המוצרים, ממוינים למחלקות של סל קל
   report.txt    — סיכום ההרצה האחרונה (רשתות, מוצרים, אחוז סיווג)
 """
-import gzip, html, io, json, re, sys, time, zipfile
+import gzip, html, io, json, os, re, sys, time, zipfile
 from collections import Counter
 from datetime import datetime, timezone
 
@@ -262,8 +262,10 @@ def main():
     open(".gitignore", "w").write("__pycache__/\ndumps/\n")
     sources = [("שופרסל", shufersal)] + [(c, (lambda u=u, p=p: cerberus(u, p))) for c, (u, p) in CERB_CHAINS.items()]
     try:   # קרפור, ויקטורי, חצי חינם, סיטי מרקט — דרך הכלי הפתוח
-        import extras
-        extras.download(log=lambda m: (print(m, flush=True), report.append(m)))
+        import extras, glob as _g
+        # the Israeli server already brought every chain; downloading again from abroad only wastes ~10 minutes
+        if not any(os.path.isfile(p) for p in _g.glob(os.path.join(extras.IL_DUMPS, "**", "*"), recursive=True)):
+            extras.download(log=lambda m: (print(m, flush=True), report.append(m)))
         for chain, _stores, files in extras.local_sources():
             sources.append((chain, lambda files=files: [(u, None) for u in spread(latest_per_store(files), STORES_PER_CHAIN)]))
     except Exception as e:

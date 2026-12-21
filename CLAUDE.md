@@ -14,8 +14,8 @@ Nightly pipeline that builds the product catalog, prices and promos for the Sal 
 
 ## Workflows (.github/workflows)
 - `israel.yml` — "רשתות מישראל". Runs on a **self-hosted runner in Jerusalem** (Oracle Always Free, labels `[self-hosted, israel]`) at 23:41 UTC, because chain sites block downloads from abroad. Since 20 Dec **all** chains (prices + promos) download here. Uploads artifact `dumps-il` (3 days).
-  - The server's disk is small. Since 21 Dec: one chain at a time (`SALKAL_KEYS`), only yesterday's and today's files (`when_date`), `prune()` after each chain, 40 min cap per chain and day. On 20 Dec without this the disk filled (1000 old files per chain) and the last chains never downloaded.
-- `collect.yml` — "עדכון קטלוג מוצרים". Job 1 downloads `dumps-il` from the newest successful israel.yml run (≤36 h), runs `collect.py` + `prices.py`, commits, publishes `ver.json`. Job 2 downloads `dumps-il` again and runs `promos.py`.
+  - Since 21 Dec (b): starts ~05:00 Israel (cron 03:07 UTC), after the chains publish. One chain at a time (`SALKAL_KEYS`), **no date filter** (the tool's `when_date` missed most files of Carrefour, Victory, Fresh Market, AM:PM), `prune()` after each chain keeps the newest file per **chain id + branch** (two chains share a folder, e.g. Carrefour/Yeinot Bitan), 40 min cap per chain, one retry for a chain that brought no new price files. `fetch_cerberus_stores()` fetches the Stores file of each Cerberus chain over FTP when the tool didn't (without it Rami Levy/Osher Ad showed "סניף N" with no town). Writes `dumps-il/health.json` (new price files per chain + per-folder counts and sample names).
+- `collect.yml` — "עדכון קטלוג מוצרים". Starts by itself when israel.yml completes (`workflow_run`); backup cron 07:41 UTC runs only if no successful update in the last 6 h (`gate` job). Opens a GitHub issue (email to Tal) when the report has ❌/⚠️/♻️ lines or a chain brought no files. Job 1 downloads `dumps-il` from the newest successful israel.yml run (≤36 h), runs `collect.py` + `prices.py`, commits, publishes `ver.json`. Job 2 downloads `dumps-il` again and runs `promos.py`.
 - Trigger manually with REST: `gh api -X POST repos/devshadowai-ui/salkal-data/actions/workflows/israel.yml/dispatches -f ref=main` (GraphQL is blocked, so `gh run`/`gh workflow` subcommands may fail; use `gh api`). Logs: `gh api repos/.../actions/jobs/<id>/logs`.
 
 ## Files
@@ -23,6 +23,7 @@ Nightly pipeline that builds the product catalog, prices and promos for the Sal 
 - `prices.py` — per-branch prices, national averages per store brand, `prices/index.json`, `prices/c/*.json`, `prices/bcp.json`; prefers local (Israel) files, falls back to online only for chains missing locally. `SUB_BRANDS`, `NOT_STORE`, `HIDDEN_BRANDS` **must match app.js** in salkal-app.
 - `promos.py` — promos per branch (`promos/`), with regular price `rp` and saving `sv`; reads local PromoFull files first.
 - `collect.py` — catalog + departments (`categories.json`, `words.json`).
+- `prices.py` keeps a chain from disappearing: if tonight's branch count is under 60% of the previous update, that chain's previous branches/prices are kept (`"kept":1` on each store, report line ♻️).
 - Reports: `report.txt`, `prices-report.txt`, `promos-report.txt` — check these after a run.
 
 ## Known issues (Dec 2026)

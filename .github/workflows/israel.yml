@@ -5,7 +5,7 @@ name: רשתות מישראל
 # The files are handed to the nightly catalog update (collect.yml) as an artifact.
 on:
   schedule:
-    - cron: "41 23 * * *"      # 01:41 Israel time, before the nightly update
+    - cron: "7 3 * * *"        # ~05:00 Israel time: after the chains publish their nightly files. The catalog update starts by itself when this ends (collect.yml)
   workflow_dispatch: {}
 
 permissions:

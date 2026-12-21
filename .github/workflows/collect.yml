@@ -1,17 +1,46 @@
 name: עדכון קטלוג מוצרים
 
 on:
+  # starts by itself as soon as the Israeli server finishes downloading (no fixed hour to miss)
+  workflow_run:
+    workflows: ["רשתות מישראל"]
+    types: [completed]
+  # backup: if the server didn't run at all, update at ~09:40 Israel time with what there is
   schedule:
-    - cron: "17 2 * * *"
+    - cron: "41 7 * * *"
   workflow_dispatch: {}
 
 permissions:
   contents: write
   actions: read
+  issues: write
+
+concurrency:
+  group: catalog-update
+  cancel-in-progress: false
 
 jobs:
+  # 0) the backup hour runs only if today's update hasn't happened yet
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.g.outputs.go }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          go=true
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/collect.yml/runs?status=success&per_page=5" --jq '[.workflow_runs[] | select((now - (.created_at | fromdateiso8601)) < 21600)] | length')
+            [ "${n:-0}" -gt 0 ] && go=false && echo "already updated in the last 6 hours"
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
   # 1) catalog + prices: saved and published as soon as they are ready
   collect:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -28,11 +57,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # the newest successful run of israel.yml from the last 36 hours (if the server was off, the rest still updates)
-          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow israel.yml --status success -L 1 --json databaseId,createdAt --jq '.[0] | select((now - (.createdAt | fromdateiso8601)) < 129600) | .databaseId')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0] | select((now - (.created_at | fromdateiso8601)) < 129600) | .id')
           if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il; else echo "no recent files from the Israeli server"; fi
       - run: python collect.py
       - run: python prices.py
         continue-on-error: true
+      - name: alert Tal when a chain failed (GitHub sends the issue to his email)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bad=$(grep -E "^(❌|⚠️|♻️)" prices-report.txt || true)
+          [ -f dumps-il/health.json ] && zero=$(python3 -c "import json;h=json.load(open('dumps-il/health.json'));print(' '.join(k for k,v in h['new_price_files'].items() if not v))") || zero=""
+          if [ -n "$bad$zero" ]; then
+            body=$(printf "עדכון המחירים של %s\n\n%s\n\nרשתות שלא הורידו קבצים בשרת בישראל: %s\n\nהדוח המלא: prices-report.txt" "$(date -u +%F)" "$bad" "${zero:-אין}")
+            gh issue create -R "$GITHUB_REPOSITORY" --title "⚠️ סל קל – בעיה בעדכון המחירים $(date -u +%F)" --body "$body" || true
+          fi
       - name: save
         if: always()
         run: |
@@ -60,8 +101,8 @@ jobs:
 
   # 2) promos on a fresh runner of their own: if they run out of memory, the catalog and prices are already saved
   promos:
-    needs: collect
-    if: always()
+    needs: [gate, collect]
+    if: always() && needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -79,7 +120,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow israel.yml --status success -L 1 --json databaseId,createdAt --jq '.[0] | select((now - (.createdAt | fromdateiso8601)) < 129600) | .databaseId')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0] | select((now - (.created_at | fromdateiso8601)) < 129600) | .id')
           if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il; else echo "no recent files from the Israeli server"; fi
       - run: python promos.py
         continue-on-error: true
