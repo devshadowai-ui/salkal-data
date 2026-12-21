@@ -93,7 +93,9 @@ def download(log=print):
     health, lock = {}, threading.Lock()
 
     def one_chain(key):
-        stage = os.path.join(work_root, key or "all"); tmp = os.path.join(stage, "_tmp")
+        stage = os.path.join(work_root, key or "all")
+        # a SHORT temp folder: the tool's worker processes talk over unix sockets in it, and a deep path breaks them ("AF_UNIX path too long")
+        import tempfile; tmp = tempfile.mkdtemp(prefix="sk", dir="/tmp")
         whens = [""] if key in no_date else ["today", ""]
         got = 0
         for when in whens:
