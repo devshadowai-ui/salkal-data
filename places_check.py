@@ -36,7 +36,8 @@ def main():
     # only the branches whose location is missing or approximate (the town's centre), plus the ones that already rely on
     # Google's location (it must be refreshed within 30 days). Branches we already place well are not sent to Google.
     need = lambda s: s.get("lat") is None or s.get("approx") or "lat" in old.get(f"{s['chain']}|{int(s['id'])}", {})
-    total = len(stores); stores = [s for s in stores if need(s)]
+    total = len(stores)
+    if os.environ.get("PLACES_ALL") != "1": stores = [s for s in stores if need(s)]   # one-time full comparison: PLACES_ALL=1
     print(f"סניפים לבדיקה: {len(stores)} מתוך {total} (חסר מיקום / מיקום משוער)")
     out, closed, moved, notfound, errs, asked = {}, [], [], [], 0, 0
     sess = requests.Session()
@@ -82,7 +83,7 @@ def main():
             out[k] = keep
     os.makedirs("places", exist_ok=True)
     json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    rep = [f"בדיקת סניפים מול Google · {TODAY}", f"נבדקו {len(stores)} סניפים בלי מיקום מדויק (מתוך {total}) · נמצאו: {sum(1 for v in out.values() if 't' in v and v['t'] == TODAY.isoformat())} · פניות: {asked} · שגיאות: {errs}", ""]
+    rep = [f"בדיקת סניפים מול Google · {TODAY}", f"נבדקו {len(stores)} סניפים (מתוך {total}) · נמצאו: {sum(1 for v in out.values() if 't' in v and v['t'] == TODAY.isoformat())} · פניות: {asked} · שגיאות: {errs}", ""]
     rep += [f"🚫 סניפים ש-Google מסמנת כסגורים ({len(closed)}):"] + ["  " + x for x in closed] + [""]
     rep += [f"📍 מיקום אצלנו רחוק מ-Google ביותר מ-1 ק״מ ({len(moved)}) — מעכשיו האפליקציה משתמשת במיקום של Google:"] + ["  " + x for x in moved[:150]] + [""]
     rep += [f"❓ לא נמצאו ב-Google ({len(notfound)}):"] + ["  " + x for x in notfound[:150]]
