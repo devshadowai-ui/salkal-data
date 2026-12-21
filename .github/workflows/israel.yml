@@ -14,14 +14,16 @@ permissions:
 jobs:
   israel:
     runs-on: [self-hosted, israel]
-    timeout-minutes: 300
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: download chains blocked abroad
         env:
           SALKAL_DUMPS: dumps-il
           SALKAL_KEYS: SHUFERSAL,RAMILEVY,OSHERAD,FRESHMARKET,YOHANANOF,TIVTAAM,KESHET,STOPMARKET,POLIZER,YAYNO,VICTORY,HAZI,CITYMARKET,MAHSANI,SUPERYUDA,DORALON,NETIV,ZOLVEBEGADOL,BAREKET,SHUKAHIR,KINGSTORE,MAAYAN2000,SHEFABAR,HETCOHEN,SALACHDABACH,SUPERSAPIR
-          SALKAL_PROCS: "3"
+          SALKAL_PROCS: "2"
+          SALKAL_PARALLEL: "3"       # chains at the same time
+          SALKAL_BUDGET_MIN: "110"   # no new chain starts after this; the files are always uploaded
         run: |
           rm -rf dumps-il
           df -h . | tail -1
@@ -32,6 +34,7 @@ jobs:
           du -sh dumps-il || true
           df -h . | tail -1
       - uses: actions/upload-artifact@v4
+        if: always()               # upload whatever came down, even if a step failed or was stopped
         with:
           name: dumps-il
           path: dumps-il

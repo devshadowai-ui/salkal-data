@@ -2,7 +2,7 @@
 il-supermarket-scraper לתיקייה dumps/, וקוראים משם כמו כל רשת אחרת. רשת שהאתר שלה חסום
 מחוץ לישראל פשוט לא תוריד קבצים — ההורדה של השאר ממשיכה.
 """
-import shutil, glob, os, subprocess, sys, time, traceback
+import shutil, glob, os, subprocess, sys, threading, time, traceback
 
 DUMPS = os.environ.get("SALKAL_DUMPS", "dumps")
 IL_DUMPS = "dumps-il"   # files downloaded the same night by the Israeli server (chains blocked outside Israel)
@@ -82,27 +82,49 @@ def download(log=print):
     env = dict(os.environ)
     env.update({"OUTPUT_MODE": "disk", "STORAGE_PATH": os.path.abspath(DUMPS),
                 "ENABLED_FILE_TYPES": "STORE_FILE,PRICE_FULL_FILE,PROMO_FULL_FILE", "NUMBER_OF_PROCESSES": os.environ.get("SALKAL_PROCS", "4")})
-    # 21 Dec (b): one chain at a time and pruning after each chain keep the small disk safe, so there is no date filter any more
-    # (the tool's date filter missed most files of Carrefour, Victory, Fresh Market and AM:PM). A chain that brings no new
-    # price files is tried once more a minute later. dumps-il/health.json records what each chain brought.
-    tmp = os.path.abspath(os.path.join(DUMPS, "_tmp"))
+    # 21 Dec (c): 3 chains at a time, each in its own folder (pruned there, then moved into dumps-il), so one stuck chain
+    # can't hold up the rest. Each pass is capped at 15 min. Chains try "today's files only" first (fast); a chain whose
+    # date filter brings nothing (Carrefour, Victory, Fresh Market, AM:PM — and any other) is tried once without it.
+    # The whole download stops starting new chains after 110 min, so the files are always uploaded.
     keys = [k for k in env.get("SALKAL_KEYS", "").split(",") if k] or [""]
-    health = {}
-    for key in keys:
-        for attempt in (1, 2):
-            before = _price_files()
+    no_date = set(k for k in env.get("SALKAL_NO_DATE", "YAYNO,VICTORY,FRESHMARKET,DORALON").split(",") if k)
+    deadline = t0 + float(env.get("SALKAL_BUDGET_MIN", "110")) * 60
+    work_root = os.path.abspath(os.path.join(DUMPS, "_w"))
+    health, lock = {}, threading.Lock()
+
+    def one_chain(key):
+        stage = os.path.join(work_root, key or "all"); tmp = os.path.join(stage, "_tmp")
+        whens = [""] if key in no_date else ["today", ""]
+        got = 0
+        for when in whens:
+            if time.time() > deadline:
+                log(f"⏱️ {key}: לא הספיק (נגמר זמן הריצה) — יישארו המחירים הקודמים"); break
             os.makedirs(tmp, exist_ok=True)
-            e = dict(env, SALKAL_WHEN="", TMPDIR=tmp, TEMP=tmp, TMP=tmp)
+            e = dict(env, SALKAL_WHEN=when, STORAGE_PATH=stage, TMPDIR=tmp, TEMP=tmp, TMP=tmp)
             if key: e["SALKAL_KEYS"] = key
-            log(f"⬇️ {key or 'all'}" + (" · ניסיון שני" if attempt == 2 else ""))
-            _run_pass(e, log)
+            t1 = time.time()
+            out = []
+            _run_pass(e, out.append, timeout=900)
             shutil.rmtree(tmp, ignore_errors=True)
-            try: prune(log=log)
-            except Exception as x: log(f"  ⚠️ prune: {x}")
-            got = _price_files() - before
-            if got or attempt == 2: break
-            log(f"  ↻ {key}: לא ירדו קבצי מחירים חדשים — מנסים שוב בעוד דקה"); time.sleep(60)
-        health[key] = len(got)
+            try: prune(folder=stage, log=out.append)
+            except Exception as x: out.append(f"  ⚠️ prune: {x}")
+            got = len(_price_files(stage))
+            with lock:
+                log(f"⬇️ {key or 'all'} ({'רק קבצי היום' if when else 'בלי סינון תאריך'}) · {time.time() - t1:.0f} שנ׳ · {got} קובצי מחירים")
+                for l in out: log(l)
+            if got: break
+        # move this chain's files into dumps-il (same relative paths)
+        for p in glob.glob(os.path.join(stage, "**", "*"), recursive=True):
+            if not os.path.isfile(p): continue
+            dst = os.path.join(DUMPS, os.path.relpath(p, stage))
+            os.makedirs(os.path.dirname(dst), exist_ok=True); os.replace(p, dst)
+        shutil.rmtree(stage, ignore_errors=True)
+        with lock: health[key] = got
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(int(env.get("SALKAL_PARALLEL", "3"))) as ex:
+        list(ex.map(one_chain, keys))
+    shutil.rmtree(work_root, ignore_errors=True)
     try: fetch_cerberus_stores(log)
     except Exception as x: log(f"  ⚠️ קובצי סניפים מ-Cerberus: {str(x)[:150]}")
     _summary(t0, log)
@@ -112,8 +134,8 @@ def download(log=print):
                   open(os.path.join(DUMPS, "health.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     except Exception as x: log(f"  ⚠️ health: {x}")
 
-def _price_files():
-    return {p for p in glob.glob(os.path.join(DUMPS, "**", "*"), recursive=True)
+def _price_files(folder=None):
+    return {p for p in glob.glob(os.path.join(folder or DUMPS, "**", "*"), recursive=True)
             if os.path.isfile(p) and os.path.basename(p).lower().startswith("pricefull")}
 
 def _folder_counts():
@@ -122,7 +144,7 @@ def _folder_counts():
     for path in glob.glob(os.path.join(DUMPS, "**", "*"), recursive=True):
         if not os.path.isfile(path): continue
         top = os.path.relpath(path, DUMPS).split(os.sep)[0]
-        if top in ("status", "_tmp") or top.endswith(".json"): continue
+        if top in ("status", "_tmp", "_w") or top.endswith(".json"): continue
         b = os.path.basename(path); low = b.lower()
         d = out.setdefault(top, {"chain": chain_of(top), "stores": 0, "price": 0, "promo": 0, "sample": []})
         if low.startswith("store"): d["stores"] += 1
@@ -154,9 +176,9 @@ def fetch_cerberus_stores(log=print):
         except Exception as x:
             log(f"  ⚠️ {folder}: קובץ סניפים לא ירד ({str(x)[:90]})")
 
-def _run_pass(env, log):
+def _run_pass(env, log, timeout=900):
     try:
-        p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=2400)   # 40 min per chain and day at most
+        p = subprocess.run([sys.executable, "-c", RUNNER], env=env, capture_output=True, text=True, timeout=timeout)   # 15 min per pass at most
         lines = (p.stdout + "\n" + p.stderr).strip().splitlines()
         for ln in [l for l in lines if l.split(" ")[0] in ("VALID", "KW", "DONE", "WHEN", "skip")]:
             log("  " + ln[:300])
@@ -165,7 +187,7 @@ def _run_pass(env, log):
         if p.returncode != 0:
             log("  ❌ שגיאה בכלי:"); [log("    " + l[:200]) for l in lines[-12:]]
     except subprocess.TimeoutExpired:
-        log("  ⚠️ הרשת רצה יותר מ-40 דקות ונעצרה — משתמשים במה שהספיק לרדת")
+        log(f"  ⚠️ הרשת רצה יותר מ-{timeout // 60} דקות ונעצרה — משתמשים במה שהספיק לרדת")
     except Exception as e:
         log(f"  ❌ {str(e)[:200]}")
 
@@ -212,7 +234,7 @@ def prune(folder=None, log=print):
             else: os.remove(path); removed += 1
         elif low.startswith("store"):
             stores.setdefault(top, []).append(path)
-        elif top not in ("status", "_tmp", "health.json"):
+        elif top not in ("status", "_tmp", "_w", "health.json"):
             os.remove(path); removed += 1
     for top, ps in stores.items():
         for p in sorted(ps)[:-2]: os.remove(p); removed += 1
