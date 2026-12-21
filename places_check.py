@@ -1,12 +1,12 @@
 """Branch check with Google (Places API New), once every 4 weeks. Needs the secret GOOGLE_PLACES_KEY.
 
-What it does for every branch the app shows (prices/c):
+Only for branches whose location is missing or approximate (and those already using Google's location, to refresh it):
   1. finds the branch in Google (Text Search) and keeps its Google place id (allowed to keep)
   2. keeps Google's location for at most 30 days (Google's terms) — prices.py uses it while it is fresh
   3. writes places-report.txt and opens a GitHub issue for Tal: branches Google marks as closed,
      branches whose location in the app is more than 1 km away from Google's, branches Google couldn't find.
 Opening hours and business status are NOT stored (Google's terms) — they go only into the report for checking.
-Cost: one Text Search (Pro) per branch per run; ~900 a month, inside the 5,000 free."""
+Cost: one Text Search (Pro) per such branch per run; a few hundred a month, inside the 5,000 free."""
 import glob, json, math, os, re, sys, time
 from datetime import date, datetime
 import requests
@@ -33,6 +33,11 @@ def main():
             if "id" in s: stores.append(dict(s, city=city))
     try: old = json.load(open(OUT, encoding="utf-8"))
     except Exception: old = {}
+    # only the branches whose location is missing or approximate (the town's centre), plus the ones that already rely on
+    # Google's location (it must be refreshed within 30 days). Branches we already place well are not sent to Google.
+    need = lambda s: s.get("lat") is None or s.get("approx") or "lat" in old.get(f"{s['chain']}|{int(s['id'])}", {})
+    total = len(stores); stores = [s for s in stores if need(s)]
+    print(f"סניפים לבדיקה: {len(stores)} מתוך {total} (חסר מיקום / מיקום משוער)")
     out, closed, moved, notfound, errs, asked = {}, [], [], [], 0, 0
     sess = requests.Session()
     sess.headers.update({"X-Goog-Api-Key": KEY, "X-Goog-FieldMask": FIELDS, "Content-Type": "application/json"})
@@ -77,7 +82,7 @@ def main():
             out[k] = keep
     os.makedirs("places", exist_ok=True)
     json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    rep = [f"בדיקת סניפים מול Google · {TODAY}", f"סניפים: {len(stores)} · נמצאו: {sum(1 for v in out.values() if 't' in v and v['t'] == TODAY.isoformat())} · פניות: {asked} · שגיאות: {errs}", ""]
+    rep = [f"בדיקת סניפים מול Google · {TODAY}", f"נבדקו {len(stores)} סניפים בלי מיקום מדויק (מתוך {total}) · נמצאו: {sum(1 for v in out.values() if 't' in v and v['t'] == TODAY.isoformat())} · פניות: {asked} · שגיאות: {errs}", ""]
     rep += [f"🚫 סניפים ש-Google מסמנת כסגורים ({len(closed)}):"] + ["  " + x for x in closed] + [""]
     rep += [f"📍 מיקום אצלנו רחוק מ-Google ביותר מ-1 ק״מ ({len(moved)}) — מעכשיו האפליקציה משתמשת במיקום של Google:"] + ["  " + x for x in moved[:150]] + [""]
     rep += [f"❓ לא נמצאו ב-Google ({len(notfound)}):"] + ["  " + x for x in notfound[:150]]
