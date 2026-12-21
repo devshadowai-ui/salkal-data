@@ -1,4 +1,4 @@
-"""Branch check with Google (Places API New), twice a month. Needs the secret GOOGLE_PLACES_KEY.
+"""Branch check with Google (Places API New), once every 4 weeks. Needs the secret GOOGLE_PLACES_KEY.
 
 What it does for every branch the app shows (prices/c):
   1. finds the branch in Google (Text Search) and keeps its Google place id (allowed to keep)
@@ -6,7 +6,7 @@ What it does for every branch the app shows (prices/c):
   3. writes places-report.txt and opens a GitHub issue for Tal: branches Google marks as closed,
      branches whose location in the app is more than 1 km away from Google's, branches Google couldn't find.
 Opening hours and business status are NOT stored (Google's terms) — they go only into the report for checking.
-Cost: one Text Search (Pro) per branch per run; ~900 branches × 2 runs = ~1,800 a month, inside the 5,000 free."""
+Cost: one Text Search (Pro) per branch per run; ~900 a month, inside the 5,000 free."""
 import glob, json, math, os, re, sys, time
 from datetime import date, datetime
 import requests

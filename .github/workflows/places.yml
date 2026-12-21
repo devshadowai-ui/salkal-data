@@ -1,9 +1,10 @@
 name: בדיקת סניפים מול Google
 
-# twice a month (Google lets us keep its locations for 30 days at most): closed branches, wrong locations, place ids.
+# once every 4 weeks (Google lets us keep its locations for 30 days at most): closed branches, wrong locations, place ids.
+# Cron fires every Monday; the job runs only if the last check is 27+ days old (or when started by hand).
 on:
   schedule:
-    - cron: "17 2 1,16 * *"
+    - cron: "17 2 * * 1"
   workflow_dispatch: {}
 
 permissions:
@@ -24,7 +25,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python places_check.py
+      - name: due? (27+ days since the last check)
+        id: due
+        run: |
+          go=true
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -f places/google.json ]; then
+            last=$(git log -1 --format=%ct -- places/google.json || echo 0)
+            [ $(( ($(date +%s) - ${last:-0}) / 86400 )) -lt 27 ] && go=false
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - if: steps.due.outputs.go == 'true'
+        run: python places_check.py
         env:
           GOOGLE_PLACES_KEY: ${{ secrets.GOOGLE_PLACES_KEY }}
       - name: tell Tal (closed branches / wrong locations)
