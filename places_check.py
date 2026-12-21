@@ -1,0 +1,86 @@
+"""Branch check with Google (Places API New), twice a month. Needs the secret GOOGLE_PLACES_KEY.
+
+What it does for every branch the app shows (prices/c):
+  1. finds the branch in Google (Text Search) and keeps its Google place id (allowed to keep)
+  2. keeps Google's location for at most 30 days (Google's terms) — prices.py uses it while it is fresh
+  3. writes places-report.txt and opens a GitHub issue for Tal: branches Google marks as closed,
+     branches whose location in the app is more than 1 km away from Google's, branches Google couldn't find.
+Opening hours and business status are NOT stored (Google's terms) — they go only into the report for checking.
+Cost: one Text Search (Pro) per branch per run; ~900 branches × 2 runs = ~1,800 a month, inside the 5,000 free."""
+import glob, json, math, os, re, sys, time
+from datetime import date, datetime
+import requests
+
+KEY = os.environ.get("GOOGLE_PLACES_KEY", "")
+OUT = "places/google.json"
+TODAY = date.today()
+URL = "https://places.googleapis.com/v1/places:searchText"
+FIELDS = "places.id,places.displayName,places.location,places.businessStatus,places.formattedAddress"
+
+def km(a, b):
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(h))
+
+def words(s): return {w for w in re.split(r"[\s\-,.()'\"/]+", s or "") if len(w) >= 2}
+
+def main():
+    if not KEY: print("אין מפתח GOOGLE_PLACES_KEY — לא בודק"); sys.exit(0)
+    stores = []
+    for f in glob.glob("prices/c/*.json"):
+        d = json.load(open(f, encoding="utf-8")); city = "" if d.get("city") == "לא ידוע" else d.get("city", "")
+        for s in d["stores"]:
+            if "id" in s: stores.append(dict(s, city=city))
+    try: old = json.load(open(OUT, encoding="utf-8"))
+    except Exception: old = {}
+    out, closed, moved, notfound, errs, asked = {}, [], [], [], 0, 0
+    sess = requests.Session()
+    sess.headers.update({"X-Goog-Api-Key": KEY, "X-Goog-FieldMask": FIELDS, "Content-Type": "application/json"})
+    for s in stores:
+        k = f"{s['chain']}|{int(s['id'])}"
+        q = " ".join(x for x in (s["chain"] if s["chain"] not in s.get("name", "") else "", s.get("name", ""), s.get("addr", ""), s["city"]) if x)
+        try:
+            r = sess.post(URL, json={"textQuery": q, "languageCode": "he", "regionCode": "IL", "pageSize": 3}, timeout=30); asked += 1
+            if r.status_code != 200:
+                errs += 1; print("  ⚠️", r.status_code, r.text[:200])
+                if r.status_code in (400, 401, 403) or errs >= 10: print("❌ Google מסרב — עוצר"); break
+                time.sleep(2); continue
+            cands = r.json().get("places", [])
+        except Exception as e:
+            errs += 1; print("  ⚠️", str(e)[:120]); continue
+        ours = (s["lat"], s["lon"]) if s.get("lat") is not None else None
+        brand = words(s["chain"]) | words(s.get("name", "").split(" ")[0])
+        best = None
+        for c in cands:
+            loc = c.get("location") or {}
+            if "latitude" not in loc: continue
+            ll = (loc["latitude"], loc["longitude"])
+            name_ok = bool(brand & words((c.get("displayName") or {}).get("text", "")))
+            near_ok = ours is None or km(ours, ll) < 25           # the same town area at least
+            if name_ok and near_ok: best = (c, ll); break
+        if not best:
+            notfound.append(f"{s['chain']}: {s.get('name','')} / {s.get('addr','')} {s['city']}"); 
+            if k in old and "pid" in old[k]: out[k] = {"pid": old[k]["pid"]}
+            continue
+        c, ll = best
+        out[k] = {"pid": c["id"], "lat": round(ll[0], 5), "lon": round(ll[1], 5), "t": TODAY.isoformat()}
+        st = c.get("businessStatus", "")
+        if st in ("CLOSED_PERMANENTLY", "CLOSED_TEMPORARILY"):
+            closed.append(f"{'סגור לצמיתות' if st == 'CLOSED_PERMANENTLY' else 'סגור זמנית'} · {s['chain']}: {s.get('name','')} ({s['city']})")
+        if ours and not s.get("approx") and km(ours, ll) > 1:
+            moved.append(f"{s['chain']}: {s.get('name','')} ({s['city']}) — {km(ours, ll):.1f} ק״מ מהמיקום אצלנו")
+    # locations older than 30 days are deleted (Google's terms); place ids stay
+    for k, v in old.items():
+        if k not in out and "pid" in v:
+            keep = {"pid": v["pid"]}
+            if v.get("t") and (TODAY - date.fromisoformat(v["t"])).days <= 30: keep.update({x: v[x] for x in ("lat", "lon", "t")})
+            out[k] = keep
+    os.makedirs("places", exist_ok=True)
+    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    rep = [f"בדיקת סניפים מול Google · {TODAY}", f"סניפים: {len(stores)} · נמצאו: {sum(1 for v in out.values() if 't' in v and v['t'] == TODAY.isoformat())} · פניות: {asked} · שגיאות: {errs}", ""]
+    rep += [f"🚫 סניפים ש-Google מסמנת כסגורים ({len(closed)}):"] + ["  " + x for x in closed] + [""]
+    rep += [f"📍 מיקום אצלנו רחוק מ-Google ביותר מ-1 ק״מ ({len(moved)}) — מעכשיו האפליקציה משתמשת במיקום של Google:"] + ["  " + x for x in moved[:150]] + [""]
+    rep += [f"❓ לא נמצאו ב-Google ({len(notfound)}):"] + ["  " + x for x in notfound[:150]]
+    open("places-report.txt", "w", encoding="utf-8").write("\n".join(rep)); print("\n".join(rep[:3] + [rep[3]] + closed[:30]))
+
+if __name__ == "__main__": main()

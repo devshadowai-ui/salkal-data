@@ -460,6 +460,15 @@ def geocode_all(stores, budget_sec=1200):
             if not ll and sa and sa != a: ll = look(f"{sa}, {town}")
             if not ll: ll = look(town); s["approx"] = 1 if ll else 0      # at least the town
         if ll: s["lat"], s["lon"] = ll
+    # Google's location (places/google.json, from places_check.py) wins while it is at most 30 days old (Google's terms)
+    try:
+        g = json.load(open("places/google.json", encoding="utf-8"))
+        for s in stores:
+            v = g.get(f"{s['chain']}|{int(s['id'])}") if "id" in s else None
+            if v and v.get("t") and today - int(datetime.fromisoformat(v["t"]).replace(tzinfo=timezone.utc).timestamp() // 86400) <= 30:
+                s["lat"], s["lon"], s["approx"] = v["lat"], v["lon"], 0
+    except FileNotFoundError: pass
+    except Exception as e: print("  ⚠️ places/google.json:", e)
     cache["_miss"] = miss
     json.dump(cache, open(GEO_FILE, "w", encoding="utf-8"), ensure_ascii=False)
     return sum(1 for s in stores if "lat" in s), sum(1 for s in stores if s.get("approx")), state["asked"]
