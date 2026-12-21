@@ -423,6 +423,73 @@ def clean_addr(a):
     a = re.sub(r"^\s*(רח['׳]?|רחוב)\s+", "", a); a = re.sub(r"^\s*שד['׳]\s*", "שדרות ", a)
     a = re.sub(r"\s+", " ", a).strip(" ,.-")
     return "" if re.fullmatch(r"\d*", a) else a
+# ---- Glued street names ("הרב מסעודאשר20א" → "הרב מסעוד אשר 20א") ----
+# The chains' stores files sometimes drop spaces. A number glued to a word is split by itself; a glued street name is
+# matched (without spaces) against the official street list of the town (data.gov.il, "רשימת רחובות", kept a month in streets.json).
+STREETS_FILE = "streets.json"
+STREETS = {}
+_TITLE = re.compile(r"^(הרב|הרבי|רבי|ר'|ד\"ר|דוקטור|שדרות|שד'|דרך|רחוב|רח')\s*")
+def _nos(t): return re.sub(r"[\s\-'\"׳״.]", "", t or "")
+def load_streets():
+    global STREETS
+    try:
+        d = json.load(open(STREETS_FILE, encoding="utf-8"))
+        if time.time() - d.get("t", 0) < 30 * 86400 and d.get("s"): STREETS = d["s"]; return
+    except Exception: d = {}
+    got = {}
+    try:
+        api = "https://data.gov.il/api/3/action/"
+        res = None
+        for q in ("רחובות", "streets"):
+            r = requests.get(api + "package_search", params={"q": q, "rows": 20}, headers={"User-Agent": UA}, timeout=60).json()
+            for p in r.get("result", {}).get("results", []):
+                for rs in p.get("resources", []):
+                    if not rs.get("datastore_active"): continue
+                    t = requests.get(api + "datastore_search", params={"resource_id": rs["id"], "limit": 1}, headers={"User-Agent": UA}, timeout=60).json()
+                    f = [x["id"] for x in t.get("result", {}).get("fields", [])]
+                    if "שם_רחוב" in f and "שם_ישוב" in f: res = rs["id"]; break
+                if res: break
+            if res: break
+        off = 0
+        while res:
+            r = requests.get(api + "datastore_search", params={"resource_id": res, "limit": 32000, "offset": off}, headers={"User-Agent": UA}, timeout=120).json()
+            recs = r.get("result", {}).get("records", [])
+            for x in recs:
+                town, st = canon_town(str(x.get("שם_ישוב", "")).strip()), re.sub(r"\s+", " ", str(x.get("שם_רחוב", "")).strip())
+                if town and st and not st.isdigit(): got.setdefault(town, []).append(st)
+            off += len(recs)
+            if len(recs) < 32000: break
+    except Exception as e: print("streets (data.gov.il):", str(e)[:120])
+    if sum(len(v) for v in got.values()) > 20000:
+        STREETS = got
+        try: json.dump({"t": time.time(), "s": got}, open(STREETS_FILE, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        except Exception: pass
+    else: STREETS = d.get("s", {})
+_SMAP = {}
+def _street_map(town):
+    if town not in _SMAP:
+        m = {}
+        for st in STREETS.get(town, []):
+            m.setdefault(_nos(st), st); m.setdefault(_nos(_TITLE.sub("", st)), st)
+        _SMAP[town] = m
+    return _SMAP[town]
+def fix_addr(a, town):
+    a = a or ""
+    a = re.sub(r"([א-ת'\"׳״])(\d)", r"\1 \2", a)                 # "אשר20א" → "אשר 20א"
+    a = re.sub(r"(\d)\s*([א-ת]{2,})", r"\1 \2", a)                # "1ניון" → "1 ניון" (not "20א")
+    a = re.sub(r"^(שדרות|דרך|רחוב|סמטת|כיכר)(?=[א-ת]{3})", r"\1 ", a)  # "שדרותרבין" → "שדרות רבין"
+    m = re.match(r"^([^\d,/]+?)\s*(?=\d|,|/|$)", a)
+    if not m or not STREETS: return re.sub(r"\s+", " ", a).strip()
+    street = m.group(1).strip()
+    sm = _street_map(canon_town(town)) if town else {}
+    if street in STREETS.get(canon_town(town) if town else "", []): return re.sub(r"\s+", " ", a).strip()
+    pre = (_TITLE.match(street).group(1) + " ") if _TITLE.match(street) else ""
+    hit = sm.get(_nos(street)) or sm.get(_nos(_TITLE.sub("", street)))
+    if hit:
+        if pre and not hit.startswith(pre.strip()): hit = pre + hit
+        a = hit + a[m.end(1):]
+    return re.sub(r"\s+", " ", a).strip()
+
 def short_addr(a):              # "הנשיא 1 צ.פרדסיה" / "19 אריאל שרון" → "הנשיא 1" / "אריאל שרון 19"
     m = re.match(r"^(\D{2,30}?)\s*(\d+[א-ת]?)(?=\s|,|$)", a)
     if m: return f"{m.group(1).strip(' ,')} {m.group(2)}"
@@ -655,9 +722,15 @@ def main():
     if len(stores_all) < 50:
         print("מעט מדי סניפים — לא מעדכן"); sys.exit(1)
 
+    try: load_streets()
+    except Exception as e: print("streets:", e)
+    fixed = 0
     for s in stores_all:                     # a town from the name / address when the chain didn't give one
         if not s["city"]: s["city"] = town_in_text(s["name"], clean_addr(s["addr"])) or ""
         else: s["city"] = canon_town(s["city"])
+        a2 = fix_addr(s.get("addr", ""), s["city"])
+        if a2 != (s.get("addr") or "").strip(): fixed += 1; s["addr"] = a2
+    report.append(f"✏️ כתובות שתוקנו (מילים או מספרים דבוקים): {fixed} · רשימת רחובות: {sum(len(v) for v in STREETS.values()):,}")
     located, approx, asked = geocode_all(stores_all)
     report.append(f"📍 סניפים עם מיקום: {located} מתוך {len(stores_all)} (מתוכם {approx} לפי מרכז העיר; {asked} חיפושי מיקום הלילה)")
     report.append(f"🏙️ רשימת יישובים: {len(CITY_CODES)} ({CODES_SRC or 'לא נטענה — רק הרשימה הקבועה'})")
