@@ -211,6 +211,26 @@ def main():
             if not per_store:
                 report.append(f"⚠️ {chain}: לא ירדו קובצי מבצעים"); print(report[-1], flush=True); continue
             ch = fnv(chain)
+            # QUALITY GATE: tonight's promos replace the previous ones only if they are not clearly worse
+            # (far fewer promos, far fewer branches, or the deal / product name went missing). Otherwise the previous stay.
+            why = ""
+            try:
+                old = json.load(open(f"promos/p/{ch}.json", encoding="utf-8"))["p"]
+                old_stores = sum(1 for f in glob.glob("promos/s/*.json") if json.load(open(f, encoding="utf-8")).get("c") == ch)
+            except Exception:
+                old, old_stores = {}, 0
+            good = lambda rows: sum(1 for r in rows if r[1] or r[6]) / max(1, len(rows))
+            if len(old) >= 50 and len(allp) < 0.5 * len(old):
+                why = f"רק {len(allp)} מבצעים (בפעם הקודמת {len(old)})"
+            elif old_stores >= 5 and len(per_store) < 0.5 * old_stores:
+                why = f"רק {len(per_store)} סניפים עם מבצעים (בפעם הקודמת {old_stores})"
+            elif len(old) >= 50 and good(old.values()) - good(allp.values()) > 0.3:
+                why = f"רק {good(allp.values()):.0%} מהמבצעים עם מחיר או שם מוצר (בפעם הקודמת {good(old.values()):.0%})"
+            if why:
+                report.append(f"♻️ {chain}: {why} — נשארו המבצעים מהעדכון הקודם"); print(report[-1], flush=True); continue
+            if len(allp) >= 50 and good(allp.values()) < 0.3:
+                report.append(f"⚠️ {chain}: רק {good(allp.values()):.0%} מהמבצעים עם מחיר או שם מוצר — כנראה מבנה קובץ שלא נקרא נכון")
+                print(report[-1], flush=True)
             json.dump({"chain": chain, "updated": TODAY.isoformat(), "p": allp}, open(f"promos/p/{ch}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             new_files.add(f"promos/p/{ch}.json")
             for sid, ids in per_store.items():
@@ -220,7 +240,8 @@ def main():
             avg = sum(len(v) for v in per_store.values()) / len(per_store)
             clubs = sum(1 for r in allp.values() if r[2])
             named = sum(1 for r in allp.values() if r[6])
-            report.append(f"✅ {chain}: {len(per_store)} סניפים, {len(allp)} מבצעים שונים, ממוצע {avg:.0f} לסניף · מועדון {clubs} · עם שם מוצר {named}")
+            priced = sum(1 for r in allp.values() if r[1])
+            report.append(f"✅ {chain}: {len(per_store)} סניפים, {len(allp)} מבצעים שונים, ממוצע {avg:.0f} לסניף · מועדון {clubs} · עם מחיר {priced} · עם שם מוצר {named}")
         except Exception as e:
             report.append(f"❌ {chain}: {str(e)[:150]}")
         print(report[-1], flush=True)

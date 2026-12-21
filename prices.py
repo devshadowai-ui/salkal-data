@@ -508,6 +508,88 @@ def brand_of(chain, name):
     b = next((b for r, b in SUB_BRANDS.get(chain, []) if r.search(name)), chain)
     return None if b in HIDDEN_BRANDS else b
 
+def quality_gate(stores_all, chains, report):
+    # QUALITY GATE — nothing broken reaches the app.
+    # Each chain is checked against its previous update. A chain that fails any check keeps its previous branches and prices
+    # (marked "kept"), the report gets a ♻️ line with the reason, and the alert step emails Tal.
+    #   1. branches: at least 60% of last time
+    #   2. products per branch: at least half of last time (a cut or half-read file)
+    #   3. prices: the typical price of the same products is 0.6–1.6× last time, and almost none are 0 or negative
+    #   4. towns: the share of branches with a town did not drop by more than 25 points
+    # A single branch missing tonight (its file was late) also stays for up to 3 days, so it doesn't flicker on and off;
+    # after 3 days without a file it disappears (closed branches leave the app by themselves).
+    today = datetime.now(timezone.utc).date().isoformat()
+    def _days(a, b):
+        try: return (datetime.fromisoformat(b) - datetime.fromisoformat(a)).days
+        except Exception: return 0
+    def _median(xs):
+        xs = sorted(xs); n = len(xs)
+        return 0 if not n else (xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2)
+    def _has_town(st):
+        return bool(st.get("city")) or bool(town_in_text(st.get("name", ""), clean_addr(st.get("addr", ""))))
+    def quality_problem(ch, new, old, old_idx):
+        if len(new) < 0.6 * len(old):
+            return f"ירדו רק {len(new)} סניפים (בפעם הקודמת {len(old)})"
+        n_items, o_items = _median([len(s["g"]) for s in new]), _median([len(s.get("g", {})) for s in old])
+        if o_items >= 20 and n_items < 0.5 * o_items:
+            return f"רק {n_items:.0f} מוצרים לסניף (בפעם הקודמת {o_items:.0f})"
+        vals = [p for s in new for p in s["g"].values()]
+        bad = sum(1 for p in vals if not isinstance(p, (int, float)) or p <= 0)
+        if vals and bad > 0.02 * len(vals):
+            return f"{bad} מחירים של 0 או פחות"
+        og = old_idx.get(ch, {}).get("g", {})
+        if og:
+            ng = defaultdict(list)
+            for s in new:
+                for g, p in s["g"].items():
+                    if g in og and og[g] > 0 and isinstance(p, (int, float)) and p > 0: ng[g].append(p)
+            ratios = [_median(v) / og[g] for g, v in ng.items()]
+            if len(ratios) >= 30:
+                r = _median(ratios)
+                if not 0.6 <= r <= 1.6: return f"המחירים פי {r:.2f} מהפעם הקודמת"
+        nt, ot = sum(map(_has_town, new)) / len(new), sum(map(_has_town, old)) / len(old)
+        if ot - nt > 0.25:
+            return f"רק {nt:.0%} מהסניפים עם עיר (בפעם הקודמת {ot:.0%})"
+        return ""
+    try:
+        prev, prev_idx = defaultdict(list), {}
+        for fn in os.listdir("prices/c") if os.path.isdir("prices/c") else []:
+            try: d = json.load(open(os.path.join("prices/c", fn), encoding="utf-8"))
+            except Exception: continue
+            for st in d.get("stores", []):
+                st = dict(st, city="" if d.get("city") == "לא ידוע" else d.get("city", ""))
+                if not st.get("kept"): st["ks"] = today          # the day it was first kept from an older update
+                st["kept"] = 1
+                prev[st["chain"]].append(st)
+        try: prev_idx = json.load(open("prices/index.json", encoding="utf-8")).get("chains", {})
+        except Exception: pass
+        by_chain = defaultdict(list)
+        for st in stores_all: by_chain[st["chain"]].append(st)
+        for ch, old in prev.items():
+            new = by_chain.get(ch, [])
+            why = quality_problem(ch, new, old, prev_idx) if new else "לא ירדו קבצים"
+            if why:
+                stores_all = [st for st in stores_all if st["chain"] != ch] + old
+                for b in [b for b, v in chains.items() if b == ch or v.get("of") == ch]: del chains[b]
+                for b, v in prev_idx.items():
+                    if b == ch or v.get("of") == ch: chains[b] = v
+                since = min((st.get("ks", today) for st in old), default=today)
+                report.append(f"♻️ {ch}: {why} — נשארו המחירים מהעדכון הקודם" + (f" (כבר {_days(since, today)} ימים)" if _days(since, today) else ""))
+                print(report[-1], flush=True)
+                continue
+            # the chain passed: branches that only missed tonight stay up to 3 days
+            have = {int(st["id"]) for st in new if "id" in st}
+            late = [st for st in old if "id" in st and int(st["id"]) not in have and _days(st.get("ks", today), today) <= 3]
+            if late:
+                stores_all += late
+                report.append(f"⏳ {ch}: {len(late)} סניפים בלי קובץ הלילה — מוצגים עם המחירים הקודמים (עד 3 ימים)")
+                print(report[-1], flush=True)
+    except Exception as e:
+        report.append(f"⚠️ שער איכות: {str(e)[:150]}")
+
+    return stores_all
+
+
 def main():
     t0 = time.time(); report = []
     chains, stores_all = {}, []          # chain -> {"g":..., "w":...} ; stores_all: list of store dicts
@@ -559,28 +641,7 @@ def main():
             report.append(f"❌ {chain}: {str(e)[:150]}")
         print(report[-1], flush=True)
 
-    # A chain never disappears: if tonight a chain brought far fewer branches than last time (a site was down, a login failed),
-    # its branches and prices from the previous update stay — the report says so, and the alert step tells Tal.
-    try:
-        prev, prev_idx = defaultdict(list), {}
-        for fn in os.listdir("prices/c") if os.path.isdir("prices/c") else []:
-            try: d = json.load(open(os.path.join("prices/c", fn), encoding="utf-8"))
-            except Exception: continue
-            for st in d.get("stores", []):
-                prev[st["chain"]].append(dict(st, city="" if d.get("city") == "לא ידוע" else d.get("city", ""), kept=1))
-        try: prev_idx = json.load(open("prices/index.json", encoding="utf-8")).get("chains", {})
-        except Exception: pass
-        now_n = Counter(st["chain"] for st in stores_all)
-        for ch, old in prev.items():
-            if now_n.get(ch, 0) >= 0.6 * len(old): continue
-            stores_all = [st for st in stores_all if st["chain"] != ch] + old
-            for b in [b for b, v in chains.items() if b == ch or v.get("of") == ch]: del chains[b]
-            for b, v in prev_idx.items():
-                if b == ch or v.get("of") == ch: chains[b] = v
-            report.append(f"♻️ {ch}: הלילה ירדו רק {now_n.get(ch, 0)} סניפים (בפעם הקודמת {len(old)}) — נשארו המחירים מהעדכון הקודם")
-            print(report[-1], flush=True)
-    except Exception as e:
-        report.append(f"⚠️ גיבוי רשתות: {str(e)[:150]}")
+    stores_all = quality_gate(stores_all, chains, report)
 
     if len(stores_all) < 50:
         print("מעט מדי סניפים — לא מעדכן"); sys.exit(1)
@@ -601,7 +662,7 @@ def main():
     city_index = []
     for n, (city, sts) in enumerate(cities):
         with open(f"prices/c/{n}.json", "w", encoding="utf-8") as f:
-            json.dump({"city": city, "stores": [{k: s[k] for k in ("chain", "name", "addr", "g", "lat", "lon", "id", "kept") if k in s} for s in sts]},
+            json.dump({"city": city, "stores": [{k: s[k] for k in ("chain", "name", "addr", "g", "lat", "lon", "id", "kept", "ks") if k in s} for s in sts]},
                       f, ensure_ascii=False, separators=(",", ":"))
         pts = [(s["lat"], s["lon"]) for s in sts if "lat" in s]
         entry = {"name": city, "file": n, "stores": len(sts)}

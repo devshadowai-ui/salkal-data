@@ -127,6 +127,17 @@ jobs:
         timeout-minutes: 45
         env:
           PROMO_WORKERS: "2"
+      - name: alert Tal when a chain's promos failed the quality check
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bad=$(grep -E "^(❌|⚠️|♻️)" promos-report.txt || true)
+          if [ -n "$bad" ]; then
+            body=$(printf "עדכון המבצעים של %s\n\n%s\n\nהדוח המלא: promos-report.txt" "$(date -u +%F)" "$bad")
+            gh issue create -R "$GITHUB_REPOSITORY" --title "⚠️ סל קל – בעיה בעדכון המבצעים $(date -u +%F)" --body "$body" || true
+          fi
       - name: save promos
         if: always()
         run: |

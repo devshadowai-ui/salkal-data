@@ -23,7 +23,7 @@ Nightly pipeline that builds the product catalog, prices and promos for the Sal 
 - `prices.py` — per-branch prices, national averages per store brand, `prices/index.json`, `prices/c/*.json`, `prices/bcp.json`; prefers local (Israel) files, falls back to online only for chains missing locally. `SUB_BRANDS`, `NOT_STORE`, `HIDDEN_BRANDS` **must match app.js** in salkal-app.
 - `promos.py` — promos per branch (`promos/`), with regular price `rp` and saving `sv`; reads local PromoFull files first.
 - `collect.py` — catalog + departments (`categories.json`, `words.json`).
-- `prices.py` keeps a chain from disappearing: if tonight's branch count is under 60% of the previous update, that chain's previous branches/prices are kept (`"kept":1` on each store, report line ♻️).
+- **Quality gate** (`quality_gate()` in prices.py, and in promos.py before each chain's file is written): each chain is compared with its previous update. It fails if branches < 60%, products per branch < 50%, typical price outside 0.6–1.6×, >2% prices ≤0, or the share of branches with a town dropped >25 points (promos: promos < 50%, branches with promos < 50%, or share with deal/product name dropped >30 points). A failing chain keeps its previous data (`"kept":1`, `"ks"` = first kept day), report line ♻️ with the reason, and a GitHub issue emails Tal. A single branch missing tonight stays up to 3 days (⏳), then disappears (closed branches leave by themselves).
 - Reports: `report.txt`, `prices-report.txt`, `promos-report.txt` — check these after a run.
 
 ## Known issues (Dec 2026)
