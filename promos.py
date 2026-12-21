@@ -103,20 +103,37 @@ def reg_price(chain, codes):
     v = sorted(BCP.get(chain, {}).get(c) for c in codes if BCP.get(chain, {}).get(c))
     return v[len(v) // 2] if v else 0
 
+SHOWN = set()
+def _field(el, tag):
+    """a promotion's field: its own child first, else the first one anywhere inside it (some chains nest them)"""
+    v = ci_text(el, tag)
+    if v: return v
+    t = tag.lower()
+    for e in el.iter():
+        if e is not el and isinstance(e.tag, str) and e.tag.lower() == t: return (e.text or "").strip()
+    return ""
+
 def promos_of(url, session, chain=""):
     root = parse_xml(get(url, session=session, timeout=240).content)
     out = []
-    for pr in ci_all(root, "promotion"):
-        desc = re.sub(r"\s+", " ", html.unescape(ci_text(pr, "promotiondescription"))).strip()
+    prs = ci_all(root, "promotion")
+    if prs and chain not in SHOWN:      # once per chain: what a promotion looks like in this chain's file (for the log)
+        SHOWN.add(chain)
+        try:
+            from lxml import etree as _et
+            print(f"  🔎 {chain}: {len(prs)} promotions · first: " + " ".join(_et.tostring(prs[0], encoding="unicode").split())[:1200], flush=True)
+        except Exception: pass
+    for pr in prs:
+        desc = re.sub(r"\s+", " ", html.unescape(_field(pr, "promotiondescription"))).strip()
         if not desc or JUNK_RE.search(desc): continue
-        start, end = date_of(ci_text(pr, "promotionstartdate")), date_of(ci_text(pr, "promotionenddate"))
+        start, end = date_of(_field(pr, "promotionstartdate")), date_of(_field(pr, "promotionenddate"))
         if end and end < TODAY: continue
         if start and start > TODAY + timedelta(days=3): continue
-        codes = [ci_text(i, "itemcode").lstrip("0") for i in ci_all(pr, "item")]
+        codes = [_field(i, "itemcode").lstrip("0") for i in ci_all(pr, "item")]
         codes = [c for c in codes if c]
         name = next((BC[c][0] for c in codes if c in BC), "")
         if name and JUNK_RE.search(name): continue
-        minq, dp, rate = num(ci_text(pr, "minqty")), num(ci_text(pr, "discountedprice")), num(ci_text(pr, "discountrate"))
+        minq, dp, rate = num(_field(pr, "minqty")), num(_field(pr, "discountedprice")), num(_field(pr, "discountrate"))
         if dp > 0: deal = f"{fmt(minq)} ב־{fmt(dp)} ₪" if minq > 1 else f"{fmt(dp)} ₪"
         elif rate > 0: deal = f"{fmt(rate / 100 if rate > 100 else rate)}% הנחה"
         else: deal = ""
@@ -126,10 +143,10 @@ def promos_of(url, session, chain=""):
         club = max([k for k in kinds if k in (1, 2, 3)] or [0])
         # extra terms, only when the file states them: minimum basket, coupon needed, most units per customer
         cond = {}
-        mb = num(ci_text(pr, "additionalminbasketamount"))
+        mb = num(_field(pr, "additionalminbasketamount"))
         if mb > 0: cond["mb"] = int(mb) if mb == int(mb) else round(mb, 2)
-        if str(ci_text(pr, "additionaliscoupon")).strip() in ("1", "true", "True"): cond["cp"] = 1
-        mx = num(ci_text(pr, "maxqty"))
+        if str(_field(pr, "additionaliscoupon")).strip() in ("1", "true", "True"): cond["cp"] = 1
+        mx = num(_field(pr, "maxqty"))
         if 0 < mx < 50 and mx != minq: cond["mx"] = int(mx)
         # how much you save off the regular price (when we know it): rp = regular price for the deal's quantity, sv = the saving
         CODES.update(codes[:5])
@@ -142,7 +159,7 @@ def promos_of(url, session, chain=""):
             if rp > 0 and 0.1 <= sv < rp * 0.9: cond["rp"], cond["sv"] = round(rp, 2), round(sv, 2)
         d = classify(tidy(name or desc))
         dept = DEPTS[d] if d >= 0 else CATS["other"]
-        pid = ci_text(pr, "promotionid") or fnv(desc)
+        pid = _field(pr, "promotionid") or fnv(desc)
         rec = [desc[:90], deal, club, end.isoformat() if end else "", start.isoformat() if start else "", dept, name[:70], len(codes)]
         if cond: rec.append(cond)
         out.append((pid, rec))
