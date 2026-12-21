@@ -87,6 +87,49 @@ def main():
     rep += [f"🚫 סניפים ש-Google מסמנת כסגורים ({len(closed)}):"] + ["  " + x for x in closed] + [""]
     rep += [f"📍 מיקום אצלנו רחוק מ-Google ביותר מ-1 ק״מ ({len(moved)}) — מעכשיו האפליקציה משתמשת במיקום של Google:"] + ["  " + x for x in moved[:150]] + [""]
     rep += [f"❓ לא נמצאו ב-Google ({len(notfound)}):"] + ["  " + x for x in notfound[:150]]
+    if os.environ.get("PLACES_ALL") == "1" and not errs:
+        hours_compare(sess, {k: v["pid"] for k, v in out.items() if "pid" in v}, rep)
     open("places-report.txt", "w", encoding="utf-8").write("\n".join(rep)); print("\n".join(rep[:3] + [rep[3]] + closed[:30]))
+
+
+def _mins(t):
+    h, m = t.split(":"); return int(h) * 60 + int(m)
+
+def hours_compare(sess, ids, rep):
+    """ours (places/hours-app.json, a copy of the app's hours.json) vs Google's regular hours.
+    Google's hours are not stored or printed — only which days differ by more than 30 minutes."""
+    try: ours = json.load(open("places/hours-app.json", encoding="utf-8"))
+    except Exception: return
+    days = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"]
+    diff, same, nog, asked = [], 0, 0, 0
+    for k, v in ours.items():
+        pid = ids.get(k)
+        if not pid: continue
+        try:
+            r = requests.get(f"https://places.googleapis.com/v1/places/{pid}", timeout=30,
+                             headers={"X-Goog-Api-Key": KEY, "X-Goog-FieldMask": "regularOpeningHours"}); asked += 1
+            if r.status_code != 200: print("  ⚠️ hours", r.status_code, r.text[:150]); continue
+            per = (r.json().get("regularOpeningHours") or {}).get("periods", [])
+        except Exception as e: print("  ⚠️", str(e)[:100]); continue
+        if not per: nog += 1; continue
+        g = {}
+        for x in per:
+            o, c = x.get("open", {}), x.get("close")
+            d = o.get("day")
+            if d is None or d in g: continue
+            g[d] = (o.get("hour", 0) * 60 + o.get("minute", 0), (c.get("hour", 0) * 60 + c.get("minute", 0)) if c else 24 * 60)
+        bad = []
+        for d, tok in enumerate(v.get("h", [])):
+            tok = (tok or "").strip()
+            if tok == "-":
+                if d in g: bad.append(days[d])
+            elif re.fullmatch(r"\d\d:\d\d-\d\d:\d\d", tok):
+                a, b = tok.split("-"); oa, ob = _mins(a), _mins(b) or 24 * 60
+                if d not in g or abs(g[d][0] - oa) > 30 or abs((g[d][1] or 24 * 60) - ob) > 30: bad.append(days[d])
+        if bad: diff.append(f"{k.replace('|', ' סניף ')}: ימים {' '.join(bad)}")
+        else: same += 1
+    rep += ["", f"🕒 שעות פתיחה (השוואה חד-פעמית, {asked} פניות): תואמות {same} · שונות {len(diff)} · ל-Google אין שעות {nog}",
+            "   (רק אילו ימים שונים — השעות של Google לא נשמרות ולא מוצגות; כדאי לבדוק את הסניפים האלה מול אתר הרשת)"]
+    rep += ["  " + x for x in diff[:300]]
 
 if __name__ == "__main__": main()

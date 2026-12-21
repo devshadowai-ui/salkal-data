@@ -51,7 +51,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -f places-report.txt ] || exit 0
-          if grep -qE "^  סגור|ק״מ מהמיקום" places-report.txt; then
+          if grep -qE "^  סגור|ק״מ מהמיקום|שונות [1-9]" places-report.txt; then
             gh issue create -R "$GITHUB_REPOSITORY" --title "📍 סל קל – בדיקת סניפים מול Google $(date -u +%F)" --body-file places-report.txt || true
           fi
       - name: save
