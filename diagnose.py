@@ -26,10 +26,14 @@ def cerberus():
     for name, user, pw, path in CERB:
         t = time.time()
         try:
-            ftp = ftplib.FTP_TLS("url.retail.publishedprices.co.il", timeout=60)
+            ftp = ftplib.FTP_TLS("url.retail.publishedprices.co.il", timeout=180)
             ftp.login(user, pw); ftp.prot_p()
             if path != "/": ftp.cwd(path)
-            names = ftp.nlst(); ftp.quit()
+            names = []
+            for pat in ("PriceFull*", "Stores*", "PromoFull*"):
+                try: names += ftp.nlst(pat)
+                except Exception as e: say(f"   {pat}: {str(e)[:80]}")
+            ftp.quit()
             pf, pfn = newest(names, "pricefull"); pr, prn = newest(names, "promofull"); st, stn = newest(names, "store")
             p, pn = newest(names, "price"); 
             say(f"✅ {name} ({user}{path if path != '/' else ''}): {len(names)} קבצים · מחירים מלאים {pf} (אחרון {pfn}) · מבצעים מלאים {pr} (אחרון {prn}) · סניפים {st} (אחרון {stn}) · {time.time()-t:.0f} שנ׳")
@@ -44,6 +48,28 @@ def cerberus():
             root = ftp.nlst(); ftp.quit(); say(f"  {user}: כניסה הצליחה · {len(root)} פריטים בתיקייה הראשית · {root[:6]}")
         except Exception as e:
             say(f"  {user}: {str(e)[:100]}")
+
+def cerberus_web():
+    """the same accounts through the website (not FTP): sometimes FTP is closed for a user while the site still works"""
+    import requests
+    say("=== Cerberus (אתר) ===")
+    base = "https://url.retail.publishedprices.co.il"
+    for name, user, pw in [("סטופ מרקט", "Stop_Market", ""), ("סופר יודה", "yuda_ho", "Yud@147"), ("פוליצר", "politzer", ""), ("רמי לוי (ביקורת)", "RamiLevi", "")]:
+        try:
+            ss = requests.Session(); ss.headers["User-Agent"] = "Mozilla/5.0"
+            r = ss.get(base + "/login", timeout=60)
+            tok = (re.search(r'name="csrftoken"\s+content="([^"]+)"', r.text) or re.search(r'csrftoken"\s*value="([^"]+)"', r.text))
+            tok = tok.group(1) if tok else ""
+            r = ss.post(base + "/login/user", data={"username": user, "password": pw, "csrftoken": tok, "r": ""}, timeout=60, allow_redirects=True)
+            ok = "/file" in r.url or "logout" in r.text.lower()
+            page = ss.get(base + "/file", timeout=60).text
+            tok2 = re.search(r'name="csrftoken"\s+content="([^"]+)"', page)
+            j = ss.post(base + "/file/json/dir", data={"sEcho": 1, "iDisplayStart": 0, "iDisplayLength": 100000, "sSearch": "", "csrftoken": tok2.group(1) if tok2 else tok}, timeout=120)
+            files = [x.get("fname", "") for x in (j.json().get("aaData", []) if j.ok and j.headers.get("content-type", "").startswith("application/json") else [])]
+            pf, pfn = newest(files, "pricefull")
+            say(f"{'✅' if files else '❌'} {name} ({user}) באתר: כניסה {'הצליחה' if ok else 'נכשלה'} · {len(files)} קבצים · מחירים מלאים {pf} (אחרון {pfn})" + ("" if files else f" · {r.url} · {re.sub(r'<[^>]+>', ' ', r.text)[:160].split()}"))
+        except Exception as e:
+            say(f"❌ {name} באתר: {type(e).__name__}: {str(e)[:150]}")
 
 def laib():
     import requests
@@ -84,7 +110,7 @@ def library():
 
 if __name__ == "__main__":
     say(f"אבחון רשתות · {datetime.now():%Y-%m-%d %H:%M}")
-    for f in (cerberus, laib, library):
+    for f in (cerberus_web, cerberus, laib, library):
         try: f()
         except Exception as e: say(f"❌ {f.__name__}: {e}")
         say()
