@@ -163,15 +163,20 @@ CERB_FTP = {"RamiLevy": ("RamiLevi", ""), "Yohananof": ("yohananof", ""), "Osher
 # (the same public logins the download tool uses — the chains publish them for the price-transparency law)
 
 def fetch_cerberus_stores(log=print):
-    import ftplib
+    import ftplib, re
     for folder, (user, pw, *path) in CERB_FTP.items():
         dest = os.path.join(DUMPS, folder)
         if glob.glob(os.path.join(dest, "**", "[Ss]tore*"), recursive=True): continue   # the tool already brought one
         try:
-            ftp = ftplib.FTP_TLS("url.retail.publishedprices.co.il", timeout=60)
+            ftp = ftplib.FTP_TLS("url.retail.publishedprices.co.il", timeout=180)
             ftp.login(user, pw); ftp.prot_p()
             if path: ftp.cwd(path[0])           # Super Yuda keeps its files in /Yuda
-            names = sorted([n for n in ftp.nlst() if n.lower().startswith("stores")], reverse=True)
+            # ask the server for the Stores files only: listing the whole folder (thousands of files) timed out for Rami Levy / Osher Ad
+            names = []
+            for pat in ("Stores*", "stores*", "Store*"):
+                try: names += ftp.nlst(pat)
+                except Exception: pass
+            names = sorted({n.split("/")[-1] for n in names if n.split("/")[-1].lower().startswith("store")}, key=lambda n: re.findall(r"20\d{6,}", n)[-1:] or [""], reverse=True)
             if not names: log(f"  ⚠️ {folder}: אין קובץ סניפים בשרת"); ftp.quit(); continue
             os.makedirs(dest, exist_ok=True)
             with open(os.path.join(dest, names[0]), "wb") as f: ftp.retrbinary("RETR " + names[0], f.write)
