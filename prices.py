@@ -410,6 +410,14 @@ SMAP_HIT = Counter()
 SMAP_MISS = set()                       # exact products with no simple name yet (for the report)
 X_TODO = defaultdict(Counter)           # key -> raw name -> count (simple-todo.json, for mapping later)
 X_TODO_D = defaultdict(Counter)
+# "not a product" in simple-map.json ("-": deposit, bag, delivery fee…): left out of everything — prices, brands, barcodes, promos.
+# Their barcodes go to not-products.json, which collect.py and promos.py read too.
+NP_CODES = set()
+from functools import lru_cache
+@lru_cache(maxsize=None)
+def not_product(name):
+    ex = exact_of(name)
+    return bool(ex) and SMAP.get(ex[0]) == "-"
 
 def store_prices(url, session, chain=None, top=None):
     root = parse_xml(get(url, session=session, timeout=240).content)
@@ -448,6 +456,11 @@ def store_prices(url, session, chain=None, top=None):
         if not name or p <= 0 or p > 2000: continue
         name = html.unescape(name)
         if JUNK_RE.search(name): continue          # טבק/סיגריות/וייפים ומנויי תחבורה
+        if not_product(name):                      # mapped as "not a product": out of the system altogether
+            c0 = ci_text(it, "itemcode").strip().lstrip("0")
+            if c0:
+                with X_LOCK: NP_CODES.add(c0)
+            continue
         g, _ = generic_of(name)
         weighted = is_weighted(it, name)
         code = ci_text(it, "itemcode").strip()
@@ -868,6 +881,9 @@ def main():
                    "g": [[g, GDEPT[g] if g in GDEPT else (SMAP_DEPT[g].most_common(1)[0][0] if SMAP_DEPT[g] else -1)] for g in gnames],
                    "x": [[X_NAMES[k].most_common(1)[0][0] if X_NAMES[k] else k, X_DEPT[k].most_common(1)[0][0] if X_DEPT[k] else -1, 1 if X_KG[k] * 2 > sum(X_NAMES[k].values()) else 0] for k in xkeys]},
                   f, ensure_ascii=False, separators=(",", ":"))
+    with open("not-products.json", "w", encoding="utf-8") as f:     # barcodes of "not a product" items (read by collect.py and promos.py)
+        json.dump(sorted(NP_CODES), f, ensure_ascii=False, separators=(",", ":"))
+    report.append(f"🚫 'לא מוצר' (דמי משלוח, שקית, פיקדון…) שהוצאו מהמערכת: ברקודים: {len(NP_CODES):,}")
     with open("simple-todo.json", "w", encoding="utf-8") as f:     # products waiting for a simple name (most sold first) — not in the app until mapped
         todo = sorted(X_TODO, key=lambda k: -sum(X_TODO[k].values()))
         json.dump([[k, X_TODO[k].most_common(1)[0][0], X_TODO_D[k].most_common(1)[0][0] if X_TODO_D[k] else -1, sum(X_TODO[k].values())] for k in todo],

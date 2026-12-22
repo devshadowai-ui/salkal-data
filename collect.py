@@ -113,11 +113,14 @@ JUNK_RE = re.compile(r"חופשי (יומי|שבועי|חודשי|שנתי|סמ�
     r"^\s*קופון|נסיעה בודדת|כולל רכבת|^\s*(?:ירוק|סגול|צהוב|כחול|אדום|כתום|אזור \d+(?: \S+)?) עד \d+ ק\W?מ|^\s*פקדון\s*$|^\s*פריט חיסול|^\s*דמי משלוח|^\s*משלוח\s*$|"   # כרטיסי נסיעה, קופונים, פיקדון ומשלוח — לא מוצרים
     r"^\s*וויפ(?: |$)|^\s*(?:dom|fume|blast|golan|blanco|qr|qweet|pynepod|drink bar|buzz mega)\b|אלקטרונית בטעם|\blush ice\b|"   # וייפים חד-פעמיים לפי מותג וטעם (בלי המילה "וייפ")
     r"\bl ?& ?m\b|דאנהיל|dunhill|\bkent\b|קנט |ג'?יטאן|גלואז|נובלס|אולויס|נקסט (פיין|כחול|אדום|לבן|סילבר|פאקט|ארוך|קצר)", re.I)
+# barcodes mapped as "not a product" (deposit, bag, delivery fee…), written by prices.py: kept out of the catalog too
+try: NOT_PRODUCTS = set(json.load(open("not-products.json", encoding="utf-8")))
+except Exception: NOT_PRODUCTS = set()
 def items_from(root):
     out = []
     for it in ci_all(root, "item"):
         code, name = ci_text(it, "itemcode"), ci_text(it, "itemname")
-        if code and name and not JUNK_RE.search(name): out.append((code, html.unescape(name)))
+        if code and name and not JUNK_RE.search(name) and code.strip().lstrip("0") not in NOT_PRODUCTS: out.append((code, html.unescape(name)))
     return out
 
 FILE_RE = re.compile(r"PriceFull(\d+)((?:-\d+)+)", re.I)

@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import requests
-from collect import get, parse_xml, ci_all, ci_text, CERB, CERB_CHAINS, UA, _tok, classify, tidy, JUNK_RE, DEPTS, CATS
+from collect import get, parse_xml, ci_all, ci_text, CERB, CERB_CHAINS, UA, _tok, classify, tidy, JUNK_RE, DEPTS, CATS, NOT_PRODUCTS
 
 BUDGET = int(os.environ.get("PROMO_BUDGET_SEC", "2100"))   # stop starting new downloads after ~35 minutes
 MAX_PER_STORE = 900
@@ -132,6 +132,7 @@ def promos_of(url, session, chain=""):
         if start and start > TODAY + timedelta(days=3): continue
         codes = [_field(i, "itemcode").lstrip("0") for i in ci_all(pr, "item") + ci_all(pr, "promotionitem")]   # <Item> (Cerberus) or Groups/Group/PromotionItems/<PromotionItem>
         codes = [c for c in codes if c]
+        if codes and all(c in NOT_PRODUCTS for c in codes): continue      # only "not a product" items (deposit, bag…)
         name = next((BC[c][0] for c in codes if c in BC), "")
         if name and JUNK_RE.search(name): continue
         minq, dp, rate = num(_field(pr, "minqty")), num(_field(pr, "discountedprice")), num(_field(pr, "discountrate"))
