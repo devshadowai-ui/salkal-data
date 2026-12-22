@@ -397,6 +397,14 @@ def exact_of(name):
     if not toks or content() < 3: return None
     disp = " ".join(toks); return key(disp).strip(), disp
 
+# שמות פשוטים למוצרים מדויקים (simple-map.json, נכתב ידנית): מפתח -> [כללי, סוג, מותג] או "-" (לא מוצר).
+# מוצר ממופה נכנס למחיר של השם הכללי ושל הסוג (כמו כל קבוצה), והמחיר המדויק שלו נשמר תחת שם המותג.
+try: SMAP = {k: v for k, v in json.load(open("simple-map.json", encoding="utf-8")).items() if not k.startswith("_")}
+except Exception: SMAP = {}
+SMAP_DEPT = defaultdict(Counter)        # שם כללי/סוג מהמיפוי -> מחלקה
+SMAP_HIT = Counter()
+SMAP_MISS = set()                       # exact products with no simple name yet (for the report)
+
 def store_prices(url, session, chain=None, top=None):
     root = parse_xml(get(url, session=session, timeout=240).content)
     kg, unit = defaultdict(list), defaultdict(list)
@@ -406,10 +414,25 @@ def store_prices(url, session, chain=None, top=None):
     def exact(name, p, weighted):
         ex = exact_of(name)
         if not ex: return
-        (xkg if weighted else xunit)[ex[0]].append(p)
+        k, disp = ex
+        m = SMAP.get(k)
+        if m == "-": return                                     # not a product
+        d = classify(tidy(name))
+        if m:                                                   # a simple name was written for it: general + type join the groups
+            for t in [m[0], m[1]]:
+                if t: (kg if weighted else unit)[t].append(p)
+            with X_LOCK:
+                SMAP_HIT[k] += 1
+                for t in [m[0], m[1]]:
+                    if t: SMAP_DEPT[t][d] += 1
+            if not m[2]: return
+            k, disp = key(m[2]).strip(), m[2]                    # its own price, under the brand name
+        if not m:
+            with X_LOCK: SMAP_MISS.add(k)
+        (xkg if weighted else xunit)[k].append(p)
         with X_LOCK:
-            X_NAMES[ex[0]][ex[1]] += 1; X_DEPT[ex[0]][classify(tidy(name))] += 1
-            if weighted: X_KG[ex[0]] += 1
+            X_NAMES[k][disp] += 1; X_DEPT[k][d] += 1
+            if weighted: X_KG[k] += 1
     for it in ci_all(root, "item"):
         name, price = ci_text(it, "itemname"), ci_text(it, "itemprice")
         try: p = float(price)
@@ -829,10 +852,10 @@ def main():
     gnames = sorted({g for s in stores_all for g in s["g"] if not g.startswith("~")})
     with open("prices/names.json", "w", encoding="utf-8") as f:
         json.dump({"updated": updated, "departments": DEPTS,
-                   "g": [[g, GDEPT.get(g, -1)] for g in gnames],
+                   "g": [[g, GDEPT[g] if g in GDEPT else (SMAP_DEPT[g].most_common(1)[0][0] if SMAP_DEPT[g] else -1)] for g in gnames],
                    "x": [[X_NAMES[k].most_common(1)[0][0] if X_NAMES[k] else k, X_DEPT[k].most_common(1)[0][0] if X_DEPT[k] else -1, 1 if X_KG[k] * 2 > sum(X_NAMES[k].values()) else 0] for k in xkeys]},
                   f, ensure_ascii=False, separators=(",", ":"))
-    report.append(f"🧾 מוצרים מדויקים (רמה 4): {len(xkeys):,} · שמות לחיפוש: {len(gnames) + len(xkeys):,} · קבצי מחיר לסניף: {xbytes / 1e6:.1f}MB בכל הערים")
+    report.append(f"🧾 מוצרים מדויקים (רמה 4): {len(xkeys):,} · עם שם פשוט: {len(SMAP_HIT):,} · בלי שם פשוט עדיין: {len(SMAP_MISS):,} · שמות לחיפוש: {len(gnames) + len(xkeys):,} · קבצי מחיר לסניף: {xbytes / 1e6:.1f}MB בכל הערים")
     with open("prices/index.json", "w", encoding="utf-8") as f:
         alias = build_alias()
         per_kg = sorted(g for g, v in KG_VOTES.items() if v > 0)      # שמות שהמחיר שלהם לק״ג (ירקות, בשר...)
