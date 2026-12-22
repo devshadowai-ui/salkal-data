@@ -269,6 +269,10 @@ def _cerberus_lists(user, pw):
     stores_xml = s.get(CERB + "/file/d/" + st[0], timeout=120).content if st else b""
     return stores_xml, [CERB + "/file/d/" + n for n in names if n.lower().startswith("pricefull")], s
 
+# branches whose chain publishes no Stores file: "chain|id" -> {name, addr, city, lat, lon}, checked by hand (see CLAUDE.md)
+try: MANUAL_STORES = json.load(open("stores-manual.json", encoding="utf-8"))
+except FileNotFoundError: MANUAL_STORES = {}
+
 def stores_of(xml):
     out = {}
     if not xml: return out
@@ -600,6 +604,10 @@ def geocode_all(stores, budget_sec=1200):
             if not ll and sa and sa != a: ll = look(f"{sa}, {town}")
             if not ll: ll = look(town); s["approx"] = 1 if ll else 0      # at least the town
         if ll: s["lat"], s["lon"] = ll
+    # hand-checked locations (stores-manual.json) for branches the chain publishes no address for
+    for s in stores:
+        v = MANUAL_STORES.get(f"{s['chain']}|{int(s['id'])}") if "id" in s else None
+        if v and "lat" in v: s["lat"], s["lon"], s["approx"] = v["lat"], v["lon"], 0
     # Google's location (places/google.json, from places_check.py) wins while it is at most 30 days old (Google's terms)
     try:
         g = json.load(open("places/google.json", encoding="utf-8"))
@@ -773,7 +781,8 @@ def main():
             stores = {}
             for x in (stores_xml if isinstance(stores_xml, list) else [stores_xml]): stores.update(stores_of(x))
             files = latest_by_store(links)
-            info_of = lambda sid: stores.get(sid, {"name": f"סניף {sid}", "city": "", "addr": ""})
+            # a chain that publishes no Stores file (Rami Levy): name / address / town from stores-manual.json (hand-checked), else "סניף N"
+            info_of = lambda sid, chain=chain: stores.get(sid) or {k: v for k, v in MANUAL_STORES.get(f"{chain}|{int(sid)}", {}).items() if k in ("name", "city", "addr")} or {"name": f"סניף {sid}", "city": "", "addr": ""}
             left_out = [sid for sid in files if brand_of(chain, info_of(sid)["name"]) is None]
             files = {sid: u for sid, u in files.items() if sid not in left_out}      # not a public shop / a hidden brand: not downloaded
             files = dict(list(files.items())[:MAX_STORES])
