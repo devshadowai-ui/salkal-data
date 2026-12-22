@@ -6,6 +6,9 @@
 שומר:
   prices/index.json      — רשתות, ממוצע ארצי לכל רשת, ורשימת ערים
   prices/c/<n>.json      — כל הסניפים בעיר אחת עם המחירים שלהם (האפליקציה טוענת רק את העיר שנבחרה)
+  prices/names.json      — כל השמות לחיפוש: שמות פשוטים (g) ומוצרים מדויקים (x, רמה 4)
+  prices/x/<n>.json      — מחיר כל מוצר מדויק בכל סניף (אותו סדר סניפים כמו c/<n>.json)
+  prices/xc.json         — מחיר כל מוצר מדויק לכל מותג-רשת
 """
 import html, json, os, re, sys, time
 from collections import defaultdict, Counter
@@ -370,11 +373,41 @@ CODE2SIMPLE = defaultdict(list)
 for _n, _codes in SIMPLE.items():
     for _c in _codes: CODE2SIMPLE[str(_c).lstrip("0")].append(_n)
 
+# ---------- רמה 4: מוצר מדויק — כל מוצר שלא נכנס לאף שם פשוט ("קולגייט טוטל", "ראמפ סטייק") ----------
+# השם = המותג והמוצר מתחילת השם, בלי כמות/משקל/אריזה (עד 5 מילים). המחיר נשמר לכל סניף (prices/x/<n>.json),
+# לכל מותג-רשת (prices/xc.json), והשמות לחיפוש ב-prices/names.json — כך שכל מוצר שנמכר בסופרים מופיע בחיפוש ויש לו מחיר.
+X_NAMES = defaultdict(Counter)          # מפתח -> איך הרשתות כותבות אותו -> כמה
+X_DEPT = defaultdict(Counter)           # מפתח -> מחלקה -> כמה
+X_KG = Counter()                        # מפתח -> קולות "לק״ג"
+X_LOCK = threading.Lock()
+X_PACK = PACK_WORDS | {"סט", "ערכה", "ערכת", "זוג"}
+def exact_of(name):
+    """"קולגייט טוטל 100 מל" -> קולגייט טוטל; "סט 4 כוסות קרמיקה" -> סט כוסות קרמיקה (מילת אריזה נשארת, הכמות לא)"""
+    toks = []
+    content = lambda: sum(len(key(t).strip()) for t in toks if key(t).strip() not in X_PACK)
+    for w in tidy(name).split():
+        kw = key(w).strip()
+        if re.search(r"\d", kw):
+            if content() >= 3: break      # אחרי כמות/משקל — סוף השם
+            continue
+        if len(kw) >= 2 and kw not in UNIT_WORDS: toks.append(w.strip("-,.()'\"*"))
+    toks = [t for t in toks if t][:5]
+    if not toks or content() < 3: return None
+    disp = " ".join(toks); return key(disp).strip(), disp
+
 def store_prices(url, session, chain=None, top=None):
     root = parse_xml(get(url, session=session, timeout=240).content)
     kg, unit = defaultdict(list), defaultdict(list)
     bkg, bunit = defaultdict(list), defaultdict(list)
     simple = defaultdict(list)
+    xkg, xunit = defaultdict(list), defaultdict(list)
+    def exact(name, p, weighted):
+        ex = exact_of(name)
+        if not ex: return
+        (xkg if weighted else xunit)[ex[0]].append(p)
+        with X_LOCK:
+            X_NAMES[ex[0]][ex[1]] += 1; X_DEPT[ex[0]][classify(tidy(name))] += 1
+            if weighted: X_KG[ex[0]] += 1
     for it in ci_all(root, "item"):
         name, price = ci_text(it, "itemname"), ci_text(it, "itemprice")
         try: p = float(price)
@@ -399,9 +432,9 @@ def store_prices(url, session, chain=None, top=None):
         bb = bkg if weighted else bunit             # רמה 3: לפי מילה ספציפית + הסוג הכללי ("נוטלה|ממרח")
         for w in [w for w in kn if w in TOKENS][:3]:
             bb[(w, L1.get(g, g) if g else "")].append(p)
-        if not g: continue
+        if not g: exact(name, p, weighted); continue
         d = classify(tidy(name))
-        if d != -1 and d != GDEPT.get(g, d): continue          # "חלב גוף" (פארם) לא נכנס ל"חלב"
+        if d != -1 and d != GDEPT.get(g, d): exact(name, p, weighted); continue          # "חלב גוף" (פארם) לא נכנס ל"חלב" — מוצר מדויק משלו
         bucket = kg if weighted else unit
         for t in [g] + ANCESTORS.get(g, []): bucket[t].append(p)
         toks = [t for t in key(tidy(name)).split() if len(t) >= 2 and not re.search(r"\d", t)]
@@ -421,7 +454,8 @@ def store_prices(url, session, chain=None, top=None):
             v = bkg[k] if len(bkg[k]) > len(bunit[k]) else bunit[k]
             e = acc[k]; e[0] += median(v); e[1] += 1
             TOK_CNT[k] += len(v)
-    return out, {}
+    xout = {k: round(median(xkg[k] if len(xkg[k]) > len(xunit[k]) else xunit[k]), 2) for k in set(xkg) | set(xunit)}
+    return out, xout
 
 
 # ---------- מיקום סניפים (פעם אחת לכל כתובת; נשמר ב-geo-cache.json) ----------
@@ -643,10 +677,21 @@ def quality_gate(stores_all, chains, report):
         return ""
     try:
         prev, prev_idx = defaultdict(list), {}
+        try: px = json.load(open("prices/names.json", encoding="utf-8")).get("x", [])     # level 4 from the previous update
+        except Exception: px = []
         for fn in os.listdir("prices/c") if os.path.isdir("prices/c") else []:
             try: d = json.load(open(os.path.join("prices/c", fn), encoding="utf-8"))
             except Exception: continue
-            for st in d.get("stores", []):
+            try: xs = json.load(open(os.path.join("prices/x", fn), encoding="utf-8")).get("stores", [])
+            except Exception: xs = []
+            for i, st in enumerate(d.get("stores", [])):
+                if i < len(xs) and px:          # a kept branch keeps its exact products too
+                    st["x"] = {}
+                    for j, v in xs[i].items():
+                        if int(j) >= len(px): continue
+                        disp, dep, kg = (px[int(j)] + [0, 0])[:3]; k = key(disp).strip()
+                        st["x"][k] = v
+                        if not X_NAMES[k]: X_NAMES[k][disp] += 1; X_DEPT[k][dep] += 1; X_KG[k] += 2 if kg else 0
                 st = dict(st, city="" if d.get("city") == "לא ידוע" else d.get("city", ""))
                 if not st.get("kept"): st["ks"] = today          # the day it was first kept from an older update
                 st["kept"] = 1
@@ -713,7 +758,7 @@ def main():
                 for sid, res in ex.map(work, files.items()):
                     if not res: continue
                     info = info_of(sid)
-                    got.append({"chain": chain, "brand": brand_of(chain, info["name"]), "id": sid, "name": info["name"], "city": info["city"], "addr": info["addr"], "g": res[0]})
+                    got.append({"chain": chain, "brand": brand_of(chain, info["name"]), "id": sid, "name": info["name"], "city": info["city"], "addr": info["addr"], "g": res[0], "x": res[1]})
             # ממוצע ארצי לכל מותג (השם שעל השלט): ממוצע של הסניפים שלו
             cg, by_brand = defaultdict(list), defaultdict(list)
             for s in got:
@@ -765,6 +810,27 @@ def main():
         if pts: entry["lat"], entry["lon"] = round(sum(p[0] for p in pts) / len(pts), 4), round(sum(p[1] for p in pts) / len(pts), 4)
         city_index.append(entry)
     updated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    # רמה 4: מוצרים מדויקים — שמות (prices/names.json), מחיר לכל סניף (prices/x/<n>.json, אותו סדר סניפים כמו c), ולכל מותג-רשת (prices/xc.json)
+    xkeys = sorted({k for s in stores_all for k in (s.get("x") or {})})
+    xidx = {k: i for i, k in enumerate(xkeys)}
+    os.makedirs("prices/x", exist_ok=True)
+    for f in os.listdir("prices/x"): os.remove(os.path.join("prices/x", f))
+    xbytes = 0
+    for n, (city, sts) in enumerate(cities):
+        body = json.dumps({"stores": [{str(xidx[k]): v for k, v in (s.get("x") or {}).items()} for s in sts]}, ensure_ascii=False, separators=(",", ":"))
+        xbytes += len(body.encode()); open(f"prices/x/{n}.json", "w", encoding="utf-8").write(body)
+    xb = defaultdict(lambda: defaultdict(list))
+    for s in stores_all:
+        for k, v in (s.get("x") or {}).items(): xb[s["brand"] or s["chain"]][xidx[k]].append(v)
+    with open("prices/xc.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": updated, "c": {b: {str(i): trimmed_mean(v) for i, v in d.items()} for b, d in xb.items()}}, f, ensure_ascii=False, separators=(",", ":"))
+    gnames = sorted({g for s in stores_all for g in s["g"] if not g.startswith("~")})
+    with open("prices/names.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": updated, "departments": DEPTS,
+                   "g": [[g, GDEPT.get(g, -1)] for g in gnames],
+                   "x": [[X_NAMES[k].most_common(1)[0][0] if X_NAMES[k] else k, X_DEPT[k].most_common(1)[0][0] if X_DEPT[k] else -1, 1 if X_KG[k] * 2 > sum(X_NAMES[k].values()) else 0] for k in xkeys]},
+                  f, ensure_ascii=False, separators=(",", ":"))
+    report.append(f"🧾 מוצרים מדויקים (רמה 4): {len(xkeys):,} · שמות לחיפוש: {len(gnames) + len(xkeys):,} · קבצי מחיר לסניף: {xbytes / 1e6:.1f}MB בכל הערים")
     with open("prices/index.json", "w", encoding="utf-8") as f:
         alias = build_alias()
         per_kg = sorted(g for g, v in KG_VOTES.items() if v > 0)      # שמות שהמחיר שלהם לק״ג (ירקות, בשר...)
