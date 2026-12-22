@@ -404,6 +404,8 @@ except Exception: SMAP = {}
 SMAP_DEPT = defaultdict(Counter)        # שם כללי/סוג מהמיפוי -> מחלקה
 SMAP_HIT = Counter()
 SMAP_MISS = set()                       # exact products with no simple name yet (for the report)
+X_TODO = defaultdict(Counter)           # key -> raw name -> count (simple-todo.json, for mapping later)
+X_TODO_D = defaultdict(Counter)
 
 def store_prices(url, session, chain=None, top=None):
     root = parse_xml(get(url, session=session, timeout=240).content)
@@ -427,8 +429,10 @@ def store_prices(url, session, chain=None, top=None):
                     if t: SMAP_DEPT[t][d] += 1
             if not m[2]: return
             k, disp = key(m[2]).strip(), m[2]                    # its own price, under the brand name
-        if not m:
-            with X_LOCK: SMAP_MISS.add(k)
+        if not m:                                               # no simple name yet: not shown in the app, kept for the mapping list only
+            with X_LOCK:
+                SMAP_MISS.add(k); X_TODO[k][disp] += 1; X_TODO_D[k][d] += 1
+            return
         (xkg if weighted else xunit)[k].append(p)
         with X_LOCK:
             X_NAMES[k][disp] += 1; X_DEPT[k][d] += 1
@@ -855,7 +859,11 @@ def main():
                    "g": [[g, GDEPT[g] if g in GDEPT else (SMAP_DEPT[g].most_common(1)[0][0] if SMAP_DEPT[g] else -1)] for g in gnames],
                    "x": [[X_NAMES[k].most_common(1)[0][0] if X_NAMES[k] else k, X_DEPT[k].most_common(1)[0][0] if X_DEPT[k] else -1, 1 if X_KG[k] * 2 > sum(X_NAMES[k].values()) else 0] for k in xkeys]},
                   f, ensure_ascii=False, separators=(",", ":"))
-    report.append(f"🧾 מוצרים מדויקים (רמה 4): {len(xkeys):,} · עם שם פשוט: {len(SMAP_HIT):,} · בלי שם פשוט עדיין: {len(SMAP_MISS):,} · שמות לחיפוש: {len(gnames) + len(xkeys):,} · קבצי מחיר לסניף: {xbytes / 1e6:.1f}MB בכל הערים")
+    with open("simple-todo.json", "w", encoding="utf-8") as f:     # products waiting for a simple name (most sold first) — not in the app until mapped
+        todo = sorted(X_TODO, key=lambda k: -sum(X_TODO[k].values()))
+        json.dump([[k, X_TODO[k].most_common(1)[0][0], X_TODO_D[k].most_common(1)[0][0] if X_TODO_D[k] else -1, sum(X_TODO[k].values())] for k in todo],
+                  f, ensure_ascii=False, separators=(",", ":"))
+    report.append(f"🧾 מוצרים מדויקים (רמה 4): {len(xkeys):,} · עם שם פשוט: {len(SMAP_HIT):,} · בלי שם פשוט (לא מוצגים, ב-simple-todo.json): {len(SMAP_MISS):,} · שמות לחיפוש: {len(gnames) + len(xkeys):,} · קבצי מחיר לסניף: {xbytes / 1e6:.1f}MB בכל הערים")
     with open("prices/index.json", "w", encoding="utf-8") as f:
         alias = build_alias()
         per_kg = sorted(g for g, v in KG_VOTES.items() if v > 0)      # שמות שהמחיר שלהם לק״ג (ירקות, בשר...)
