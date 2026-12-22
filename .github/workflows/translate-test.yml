@@ -16,6 +16,9 @@ jobs:
           python-version: '3.12'
       - run: pip install -q argostranslate
       - run: python translate_test.py
+        env:
+          ARGOS_CHUNK_TYPE: MINISBD                # product names are one line each: no sentence splitter (stanza)
+          TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD: '1'    # in case stanza still loads (old model file + new torch)
       - uses: actions/upload-artifact@v4
         with:
           name: translate-test
