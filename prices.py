@@ -652,7 +652,7 @@ SUB_BRANDS = {
                   (re.compile(r"המכולת"), "המכולת"), (_w("נטו"), "נטו חיסכון")],
     "קינג סטור": [(re.compile(r"מיני קינג"), "מיני קינג")],
 }
-NOT_STORE = re.compile(r"online|אונליין|און ?ליין|אינטרנט|וולט|wolt|תוצרת חקלאית|מרלוג|איפוס|תפעול|משלוח|סיטונ|רב מכר|בזק מחסני מזון|ממ\"?ר", re.I)   # 20 Dec: + Wolt, produce stands
+NOT_STORE = re.compile(r"@|קוויק|quik|online|אונליין|און ?ליין|אינטרנט|וולט|wolt|תוצרת חקלאית|מרלוג|איפוס|תפעול|משלוח|סיטונ|רב מכר|בזק מחסני מזון|ממ\"?ר", re.I)   # 20 Dec: + Wolt, produce stands
 HIDDEN_BRANDS = {"Be", "סופר כרמים", "בית הפירות", "ליקוט טיב טעם", "קולינריק", "דור אלון", "המפיץ סיטונאות", "פארם פלוס", "קוויק"}
 def brand_of(chain, name):
     """The brand to show for a store, or None when it's left out (not a shop open to the public / a hidden brand)."""
