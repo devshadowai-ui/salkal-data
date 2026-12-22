@@ -1,0 +1,23 @@
+name: בדיקת תרגום לאנגלית (Argos)
+# Manual only. Translates 300 real names Hebrew -> English with the free open-source Argos Translate and uploads a CSV.
+# Changes nothing in the repo.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q argostranslate
+      - run: python translate_test.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: translate-test
+          path: translate-test.csv
+          retention-days: 7
