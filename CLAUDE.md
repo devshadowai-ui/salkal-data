@@ -34,3 +34,4 @@ Nightly pipeline that builds the product catalog, prices and promos for the Sal 
 - Carrefour and Victory showed 1 branch on 20 Dec; the Israel run then got 167 Carrefour price files — check the branch count after the next catalog run.
 - Victory branch hours need Victory's stores file to match ids.
 - Not in the scraper library at all = can't be downloaded. Available but not used: Meshnat Yosef (candidate), Wolt Market, Yellow, Super-Pharm (removed by decision), Good Pharm.
+- `simple.json` (22 Dec): specific simple names → exact barcodes. `store_prices()` adds each branch's median price for them under `"~name"` in the branch `g` (chain/brand `g` averages follow). The app prices such a name only from `~name` (missing if the store lacks it). Add names here as the simple-names list grows.

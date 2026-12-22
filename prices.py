@@ -362,11 +362,19 @@ BC_RE = re.compile(r"^\d{8,14}$")
 try: PROMO_CODES = set(json.load(open("promos/codes.json", encoding="utf-8")))
 except Exception: PROMO_CODES = set()
 BCP_ACC = defaultdict(dict)
+# שמות פשוטים ספציפיים (simple.json): "סוויטנגו חום" -> הברקודים של המוצר המדויק. כל סניף מקבל את המחיר של המוצר עצמו,
+# תחת המפתח "~סוויטנגו חום" (באפליקציה: מוצר ספציפי מתומחר רק לפי המוצר המדויק; סניף שאין בו את המוצר = חסר)
+try: SIMPLE = {n: v for n, v in json.load(open("simple.json", encoding="utf-8")).items() if not n.startswith("_")}
+except Exception: SIMPLE = {}
+CODE2SIMPLE = defaultdict(list)
+for _n, _codes in SIMPLE.items():
+    for _c in _codes: CODE2SIMPLE[str(_c).lstrip("0")].append(_n)
 
 def store_prices(url, session, chain=None, top=None):
     root = parse_xml(get(url, session=session, timeout=240).content)
     kg, unit = defaultdict(list), defaultdict(list)
     bkg, bunit = defaultdict(list), defaultdict(list)
+    simple = defaultdict(list)
     for it in ci_all(root, "item"):
         name, price = ci_text(it, "itemname"), ci_text(it, "itemprice")
         try: p = float(price)
@@ -380,6 +388,7 @@ def store_prices(url, session, chain=None, top=None):
         # רק ברקוד אמיתי של מוצר ארוז: לא במשקל, ולא קוד פנימי של הסניף (13 ספרות שמתחיל ב-2)
         if not weighted and BC_RE.match(code) and not (len(code) == 13 and code[0] == "2"):
             code = code.lstrip("0")
+            for sn in CODE2SIMPLE.get(code, ()): simple[sn].append(p)
             if len(code) >= 7:
                 with BC_LOCK:
                     BC_NAMES[code][re.sub(r"\s+", " ", name).strip()] += 1
@@ -405,6 +414,7 @@ def store_prices(url, session, chain=None, top=None):
         by_kg = len(kg[g]) > len(unit[g])
         out[g] = trimmed_mean(kg[g] if by_kg else unit[g])
         with ALIAS_LOCK: KG_VOTES[g] += 1 if by_kg else -1
+    for sn, v in simple.items(): out["~" + sn] = round(median(v), 2)
     with TOK_LOCK:
         acc = TOK_ACC[chain]
         for k in set(bkg) | set(bunit):
