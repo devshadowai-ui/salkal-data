@@ -71,7 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bad=$(grep -E "^(❌|⚠️|♻️)" prices-report.txt || true)
+          bad=$(grep -E "^(❌|⚠️|♻️|🗑️)" prices-report.txt || true)
           [ -f dumps-il/health.json ] && zero=$(python3 -c "import json;h=json.load(open('dumps-il/health.json'));print(' '.join(k for k,v in h['new_price_files'].items() if not v))") || zero=""
           if [ -n "$bad$zero" ]; then
             body=$(printf "עדכון המחירים של %s\n\n%s\n\nרשתות שלא הורידו קבצים בשרת בישראל: %s\n\nהדוח המלא: prices-report.txt" "$(date -u +%F)" "$bad" "${zero:-אין}")

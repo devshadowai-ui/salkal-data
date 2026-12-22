@@ -13,7 +13,7 @@
 import html, json, os, re, sys, time
 from collections import defaultdict, Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 
 import requests
 from collect import (get, parse_xml, ci_all, ci_text, file_info, CERB, CERB_CHAINS, UA, _tok, key, tidy, CATS, classify, DEPTS, JUNK_RE)
@@ -288,6 +288,25 @@ def latest_by_store(links):
         inf = file_info(u.split("/")[-1].split("?")[0])
         if inf and (inf[0] not in best or inf[1] > best[inf[0]][0]): best[inf[0]] = (inf[1], u)
     return {sid: u for sid, (d, u) in best.items()}
+
+
+# A branch whose newest price file is STALE_DAYS older than the newest file of its own chain is treated as closed:
+# the chain stopped updating it (closed branches leave the chain's files; old files can stay on the server for weeks).
+# Compared with the same chain, so a chain that publishes rarely loses nothing. Only from the file names (official data).
+STALE_DAYS = 7
+STALE_IDS = set()      # (chain, branch id) removed tonight as closed — not brought back by the 3-day grace
+def stale_stores(links):
+    best = {}
+    for u in links:
+        inf = file_info(u.split("/")[-1].split("?")[0])
+        if inf and (inf[0] not in best or inf[1] > best[inf[0]]): best[inf[0]] = inf[1]
+    def day(d):
+        try: return date(int(d[:4]), int(d[4:6]), int(d[6:8]))
+        except Exception: return None
+    days = {sid: day(d) for sid, d in best.items()}
+    newest = max((d for d in days.values() if d), default=None)
+    if not newest: return {}
+    return {sid: (newest - d).days for sid, d in days.items() if d and (newest - d).days >= STALE_DAYS}
 
 
 # ---------- מחירים לסניף ----------
@@ -764,7 +783,7 @@ def quality_gate(stores_all, chains, report):
                 continue
             # the chain passed: branches that only missed tonight stay up to 3 days
             have = {int(st["id"]) for st in new if "id" in st}
-            late = [st for st in old if "id" in st and int(st["id"]) not in have and _days(st.get("ks", today), today) <= 3]
+            late = [st for st in old if "id" in st and int(st["id"]) not in have and (ch, int(st["id"])) not in STALE_IDS and _days(st.get("ks", today), today) <= 3]
             if late:
                 stores_all += late
                 report.append(f"⏳ {ch}: {len(late)} סניפים בלי קובץ הלילה — מוצגים עם המחירים הקודמים (עד 3 ימים)")
@@ -794,6 +813,12 @@ def main():
             stores = {}
             for x in (stores_xml if isinstance(stores_xml, list) else [stores_xml]): stores.update(stores_of(x))
             files = latest_by_store(links)
+            stale = stale_stores(links)
+            if stale:
+                files = {sid: u for sid, u in files.items() if sid not in stale}
+                STALE_IDS.update((chain, int(sid)) for sid in stale)
+                report.append(f"🗑️ {chain}: {len(stale)} סניפים הוסרו — הרשת לא מעדכנת אותם כבר {min(stale.values())}+ ימים (כנראה נסגרו): " + ", ".join(str(x) for x in sorted(stale)[:30]))
+                print(report[-1], flush=True)
             # a chain that publishes no Stores file (Rami Levy): name / address / town from stores-manual.json (hand-checked), else "סניף N"
             info_of = lambda sid, chain=chain: stores.get(sid) or {k: v for k, v in MANUAL_STORES.get(f"{chain}|{int(sid)}", {}).items() if k in ("name", "city", "addr")} or {"name": f"סניף {sid}", "city": "", "addr": ""}
             left_out = [sid for sid in files if brand_of(chain, info_of(sid)["name"]) is None]
