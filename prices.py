@@ -783,6 +783,10 @@ def quality_gate(stores_all, chains, report):
                 continue
             # the chain passed: branches that only missed tonight stay up to 3 days
             have = {int(st["id"]) for st in new if "id" in st}
+            back = sorted(have - {int(st["id"]) for st in old if "id" in st})
+            if back:      # nothing remembers a removal: a branch that publishes again is simply back tonight
+                report.append(f"↩️ {ch}: {len(back)} סניפים חדשים או שחזרו לפרסם — חזרו למערכת: " + ", ".join(map(str, back[:30])))
+                print(report[-1], flush=True)
             late = [st for st in old if "id" in st and int(st["id"]) not in have and (ch, int(st["id"])) not in STALE_IDS and _days(st.get("ks", today), today) <= 3]
             if late:
                 stores_all += late
