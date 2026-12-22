@@ -53,6 +53,7 @@ JUNK_RE = re.compile(r"חופשי (יומי|שבועי|חודשי|שנתי|סמ�
     # טבק, סיגריות ווייפים — לא מופיעים באפליקציה
     r"|טבק|סיגר|ניקוטין|נרגיל|וייפ|\bויפ\b|\bvape|\bhqd\b|elf ?bar|tesla ?bar|\b\d{1,2}k\b|\bocb\b|נייר גלגול|פילטרים? לסיגר|"
     r"מרלבורו|marlboro|פרלמנט|parliament|כאמל|camel|ו?וינסטון|winston|פאל מאל|pall mall|רוטמנס|rothmans|גולדן ו?וירג|"
+    r"^\s*וויפ(?: |$)|^\s*(?:dom|fume|blast|golan|blanco|qr|qweet|pynepod|drink bar|buzz mega)\b|אלקטרונית בטעם|\blush ice\b|"   # וייפים חד-פעמיים לפי מותג וטעם (בלי המילה "וייפ")
     r"\bl ?& ?m\b|דאנהיל|dunhill|\bkent\b|קנט |ג'?יטאן|גלואז|נובלס|אולויס|נקסט (פיין|כחול|אדום|לבן|סילבר|פאקט|ארוך|קצר)", re.I)
 def items_from(root):
     out = []
