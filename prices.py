@@ -393,7 +393,7 @@ def exact_of(name):
             continue
         if len(kw) >= 2 and kw not in X_DROP: toks.append(w.strip("-,.()'\"*"))
     while toks and key(toks[-1]).strip() in {"עם", "ללא", "בטעם", "של"}: toks.pop()
-    toks = [t for t in toks if t][:6]
+    toks = [t for t in toks if t][:8]
     if not toks or content() < 3: return None
     disp = " ".join(toks); return key(disp).strip(), disp
 
