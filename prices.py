@@ -381,6 +381,7 @@ X_DEPT = defaultdict(Counter)           # מפתח -> מחלקה -> כמה
 X_KG = Counter()                        # מפתח -> קולות "לק״ג"
 X_LOCK = threading.Lock()
 X_PACK = PACK_WORDS | {"סט", "ערכה", "ערכת", "זוג"}
+X_DROP = UNIT_WORDS - {"עם", "ללא", "בטעם", "של"}     # "ללא תוספת סוכר" / "עם שמן זית" נשארים — בלעדיהם השם הופך למשהו אחר
 def exact_of(name):
     """"קולגייט טוטל 100 מל" -> קולגייט טוטל; "סט 4 כוסות קרמיקה" -> סט כוסות קרמיקה (מילת אריזה נשארת, הכמות לא)"""
     toks = []
@@ -390,8 +391,9 @@ def exact_of(name):
         if re.search(r"\d", kw):
             if content() >= 3: break      # אחרי כמות/משקל — סוף השם
             continue
-        if len(kw) >= 2 and kw not in UNIT_WORDS: toks.append(w.strip("-,.()'\"*"))
-    toks = [t for t in toks if t][:5]
+        if len(kw) >= 2 and kw not in X_DROP: toks.append(w.strip("-,.()'\"*"))
+    while toks and key(toks[-1]).strip() in {"עם", "ללא", "בטעם", "של"}: toks.pop()
+    toks = [t for t in toks if t][:6]
     if not toks or content() < 3: return None
     disp = " ".join(toks); return key(disp).strip(), disp
 
