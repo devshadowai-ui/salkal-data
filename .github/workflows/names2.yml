@@ -1,0 +1,52 @@
+name: התהליך החדש (בדיקה)
+
+# The new one-level process, on its own branch (new-process) only: reads tonight's chain files and writes prices2/.
+# The old process (main: prices.py, prices/, simple-map.json) is not touched, so the live app keeps working as before.
+on:
+  push:
+    branches: [new-process]
+    paths: ["prices2.py", "names2/**", ".github/workflows/names2.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: new-process
+  cancel-in-progress: false
+
+jobs:
+  prices2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: new-process
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests lxml
+      - name: tonight's branch list from the old process (read only)
+        run: |
+          git fetch -q origin main
+          git show origin/main:prices/s.json > prices/s.json
+      - name: chains from the Israeli server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il
+      - run: python prices2.py
+      - run: cp prices/s.json prices2/s.json   # the branch list these prices belong to (same order as the indexes)
+      - name: save (branch new-process only)
+        run: |
+          git config user.name "salkal-bot"
+          git config user.email "bot@salkal.invalid"
+          rm -rf dumps-il dumps logging.log *_cookies.txt
+          git checkout -- prices/s.json || true
+          git add prices2
+          git diff --cached --quiet || git commit -m "new process: prices2 $(date -u +%F)"
+          git pull --rebase -X theirs origin new-process || true
+          git push origin HEAD:new-process

@@ -1,0 +1,144 @@
+"""סל קל — התהליך החדש (רמה אחת, 24 בדצמבר 2026). רץ אחרי prices.py ולא משנה שום קובץ שלו.
+
+כל מוצר שנמכר בסופרים מזוהה לפי ברקוד (או, כשאין ברקוד אמיתי, לפי השם המדויק שלו), ומקבל מחיר בכל סניף — בלי ממוצעים.
+השמות לתצוגה באים מ-names2/products.json (נכתבו ידנית עם טל): כל שם הוא מוצר אחד בתצוגה, ומתחתיו כל הגדלים/הגרסאות שלו.
+מוצר בלי שם בתצוגה לא מופיע בחיפוש, אבל נמצא בסריקה לפי ברקוד (שם הרשת + מחיר בכל סניף).
+
+פלט (תיקייה prices2/, שום קובץ של התהליך הישן לא נוגעים בו):
+  prices2/items.json      — מוצרי התצוגה: [שם, מחלקה, [[מזהה גרסה, גודל, לק"ג], ...]]
+  prices2/b/<n>.json      — לכל מזהה גרסה: [שם אצל הרשת, {אינדקס סניף ב-prices/s.json: מחיר}]   (n = fnv(מזהה) % 512)
+  prices2/v.json          — גרסה (שווה ל-v של prices/s.json) ומספרים לבדיקה
+"""
+import json, os, re, sys, time
+from collections import defaultdict, Counter
+from concurrent.futures import ThreadPoolExecutor
+
+import prices as P          # only its readers/helpers; nothing in it is changed or re-written
+import extras
+
+SHARDS = 512
+OUT = "prices2"
+SIZE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(ק\"ג|קג|קילו|גרם|גר|ג'|ג|מ\"ל|מ״ל|מל|ליטר|ל'|ל|יח'|יחידות|יח)(?![א-ת])")
+UNIT = {"ק\"ג": "ק\"ג", "קג": "ק\"ג", "קילו": "ק\"ג", "גרם": "גרם", "גר": "גרם", "ג'": "גרם", "ג": "גרם",
+        "מ\"ל": "מ\"ל", "מ״ל": "מ\"ל", "מל": "מ\"ל", "ליטר": "ליטר", "ל'": "ליטר", "ל": "ליטר", "יח'": "יח'", "יחידות": "יח'", "יח": "יח'"}
+
+
+def fnv(s):
+    h = 0x811c9dc5
+    for b in s.encode("utf-8"):
+        h ^= b; h = (h * 0x01000193) & 0xffffffff
+    return h
+
+
+def size_of(name):
+    m = SIZE_RE.search(name.replace("״", '"'))
+    if not m: return ""
+    n = m.group(1).replace(",", ".")
+    pre = re.search(r"(\d+(?:[.,]\d+)?)\s*[*xX×]\s*$", name.replace("״", '"')[:m.start()])
+    if pre:                                   # "330*6 מ"ל" / "6*1.5 ליטר": the small whole number is the count, the other the size
+        a = pre.group(1).replace(",", ".")
+        if re.fullmatch(r"\d{1,2}", n) and int(n) <= 24 and not re.fullmatch(r"\d{1,2}", a or "x"): n = a
+        elif re.fullmatch(r"\d{1,2}", n) and int(n) <= 24 and float(a) > float(n): n = a
+    if n.endswith(".0"): n = n[:-2]
+    return f"{n} {UNIT[m.group(2)]}"
+
+
+def main():
+    t0 = time.time()
+    names = json.load(open("names2/products.json", encoding="utf-8"))
+    MK, MB = names["k"], names["b"]
+    XK, XB = set(names["x"]["k"]), set(names["x"]["b"])
+    s = json.load(open("prices/s.json", encoding="utf-8"))
+    ver = s.get("v")
+    sidx = {(st["chain"], int(st["id"])): i for i, st in enumerate(s["s"])}
+
+    PR = defaultdict(dict)          # variant id -> {store index: price}
+    VN = defaultdict(Counter)       # variant id -> raw names
+    VP = {}                         # variant id -> display product
+    VK = Counter()                  # variant id -> weighted votes
+    VD = defaultdict(Counter)       # display product -> departments (from the old classifier, only to place it)
+
+    def store_items(chain, sid, url):
+        root = P.parse_xml(P.get(url).content)
+        rows = []
+        for it in P.ci_all(root, "item"):
+            name, price = P.ci_text(it, "itemname"), P.ci_text(it, "itemprice")
+            try: p = float(price)
+            except (TypeError, ValueError): continue
+            if not name or p <= 0 or p > 2000: continue
+            name = P.html.unescape(name)
+            if P.JUNK_RE.search(name): continue
+            code = P.ci_text(it, "itemcode").strip()
+            weighted = P.is_weighted(it, name)
+            ex = P.exact_of(name)
+            k = ex[0] if ex else None
+            if k in XK: continue
+            real = not weighted and P.BC_RE.match(code) and not (len(code) == 13 and code[0] == "2")
+            if real:
+                code = code.lstrip("0")
+                if code in XB: continue
+                vid = code
+                pid = MB.get(code, MK.get(k) if k else None)
+            else:
+                if not k: continue
+                vid = "n:" + k                       # no real barcode (weighed / the branch's own code): by its exact name
+                pid = MK.get(k)
+            rows.append((vid, pid, p, name, weighted))
+        return rows
+
+    n_files = 0
+    for chain, stores_list, files in extras.local_sources():
+        links = P.latest_by_store(files)
+        todo = [(sid, u) for sid, u in links.items() if (chain, int(sid)) in sidx]
+        def work(item):
+            sid, url = item
+            try: return sid, store_items(chain, sid, url)
+            except Exception as e: print("  failed", chain, sid, str(e)[:100]); return sid, None
+        with ThreadPoolExecutor(6) as ex:
+            for sid, rows in ex.map(work, todo):
+                if rows is None: continue
+                n_files += 1
+                i = sidx[(chain, int(sid))]
+                for vid, pid, p, name, w in rows:
+                    PR[vid][i] = p; VN[vid][name] += 1
+                    if w: VK[vid] += 1
+                    if pid is not None:
+                        VP[vid] = pid
+                        VD[pid][P.classify(P.tidy(name))] += 1
+        print(f"{chain}: {len(todo)} branches", flush=True)
+
+    # display products and their sizes
+    groups = defaultdict(list)
+    for vid, pid in VP.items(): groups[pid].append(vid)
+    items = []
+    for pid, vids in groups.items():
+        name = names["p"][pid][0]
+        dept = next((d for d, _ in VD[pid].most_common() if d != -1), -1)
+        vs = []
+        for v in vids:
+            raw = VN[v].most_common(1)[0][0]
+            kg = 1 if VK[v] * 2 > sum(VN[v].values()) else 0
+            vs.append([v, size_of(raw), kg, len(PR[v])])
+        vs.sort(key=lambda x: -x[3])                      # most stocked size first
+        items.append([name, dept, [x[:3] for x in vs], pid])
+    items.sort(key=lambda x: -sum(len(PR[v[0]]) for v in x[2]))
+
+    os.makedirs(f"{OUT}/b", exist_ok=True)
+    for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
+    shards = defaultdict(dict)
+    for vid, pr in PR.items():
+        shards[fnv(vid) % SHARDS][vid] = [VN[vid].most_common(1)[0][0], pr]
+    size = 0
+    for n, d in shards.items():
+        body = json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":"))
+        size += len(body.encode()); open(f"{OUT}/b/{n}.json", "w", encoding="utf-8").write(body)
+    body = json.dumps({"v": ver, "p": items}, ensure_ascii=False, separators=(",", ":"))
+    open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
+    stats = {"v": ver, "files": n_files, "variants": len(PR), "named_variants": len(VP), "items": len(items),
+             "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
+    json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
+    print(json.dumps(stats, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    main()
