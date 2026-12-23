@@ -901,7 +901,7 @@ def main():
         xbytes += len(body.encode()); open(f"prices/x/{n}.json", "w", encoding="utf-8").write(body)
     xb = defaultdict(lambda: defaultdict(list))
     for s in stores_all:
-        for k, v in (s.get("x") or {}).items(): xb[s["brand"] or s["chain"]][xidx[k]].append(v)
+        for k, v in (s.get("x") or {}).items(): xb[s.get("brand") or brand_of(s["chain"], s.get("name", "")) or s["chain"]][xidx[k]].append(v)   # a branch kept from last time has no "brand" yet
     with open("prices/xc.json", "w", encoding="utf-8") as f:
         json.dump({"updated": updated, "c": {b: {str(i): trimmed_mean(v) for i, v in d.items()} for b, d in xb.items()}}, f, ensure_ascii=False, separators=(",", ":"))
     gnames = sorted({g for s in stores_all for g in s["g"] if not g.startswith("~")})
