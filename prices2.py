@@ -5,8 +5,10 @@
 מוצר בלי שם בתצוגה לא מופיע בחיפוש, אבל נמצא בסריקה לפי ברקוד (שם הרשת + מחיר בכל סניף).
 
 פלט (תיקייה prices2/, שום קובץ של התהליך הישן לא נוגעים בו):
-  prices2/items.json      — מוצרי התצוגה: [שם, מחלקה, [[גודל, לק"ג, [מזהי גרסה...]], ...], מזהה]  (בגודל עם כמה ברקודים — המחיר בסניף הוא הזול מביניהם)
-  prices2/b/<n>.json      — לכל מזהה גרסה: [שם אצל הרשת, {אינדקס סניף ב-prices/s.json: מחיר}]   (n = fnv(מזהה) % 512)
+  prices2/items.json      — רשימת החיפוש: [שם, מחלקה, מזהה, מספר אפשרויות, האפשרות הראשונה] (בגודל עם כמה ברקודים — המחיר בסניף הוא הזול מביניהם)
+  prices2/o/<id%256>.json — האפשרויות (גדלים) של כל מוצר תצוגה; items.json עצמו קטן: [שם, מחלקה, מזהה, מספר אפשרויות, האפשרות הראשונה]
+  prices2/b/<n>.json      — לכל מזהה גרסה: [שם אצל הרשת, [[מחיר באגורות, סניף ראשון, הפרש, הפרש...], ...]]   (n = fnv(מזהה) % 512;
+                            הסניפים = אינדקסים ב-prices2/s.json; כל קבוצה = הסניפים עם אותו מחיר)
   prices2/v.json          — גרסה (שווה ל-v של prices/s.json) ומספרים לבדיקה
 """
 import json, os, re, sys, time
@@ -41,6 +43,22 @@ def size_of(name):
         elif re.fullmatch(r"\d{1,2}", n) and int(n) <= 24 and float(a) > float(n): n = a
     if n.endswith(".0"): n = n[:-2]
     return f"{n} {UNIT[m.group(2)]}"
+
+
+def plain(name):
+    """the chain's name without codes/stray signs, for an option that has no size"""
+    t = re.sub(r"\s+", " ", re.sub(r"[*_|]+", " ", name)).strip(" -.,")
+    return t[:40]
+
+
+def pack_prices(pr):
+    """{store index: price} -> [[agorot, first index, gap, gap, ...], ...] (same price grouped; ~4x smaller)"""
+    g = defaultdict(list)
+    for i, p in pr.items(): g[round(p * 100)].append(int(i))
+    out = []
+    for a, ids in sorted(g.items()):
+        ids.sort(); out.append([a, ids[0]] + [ids[k] - ids[k - 1] for k in range(1, len(ids))])
+    return out
 
 
 def main():
@@ -120,7 +138,7 @@ def main():
         for v in vids:
             raw = VN[v].most_common(1)[0][0]
             kg = 1 if VK[v] * 2 > sum(VN[v].values()) else 0
-            lab = "לק\"ג" if kg else size_of(raw)
+            lab = "לק\"ג" if kg else (size_of(raw) or plain(raw))     # no size in the chain's name: its own name, so the shopper sees what it is
             o = sizes.setdefault(lab, [lab, kg, [], 0])
             o[2].append(v); o[3] += len(PR[v])
         opts = sorted(sizes.values(), key=lambda o: -o[3])  # most stocked size first
@@ -132,12 +150,19 @@ def main():
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
     shards = defaultdict(dict)
     for vid, pr in PR.items():
-        shards[fnv(vid) % SHARDS][vid] = [VN[vid].most_common(1)[0][0], pr]
+        shards[fnv(vid) % SHARDS][vid] = [VN[vid].most_common(1)[0][0], pack_prices(pr)]
     size = 0
     for n, d in shards.items():
         body = json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":"))
         size += len(body.encode()); open(f"{OUT}/b/{n}.json", "w", encoding="utf-8").write(body)
-    body = json.dumps({"v": ver, "p": items}, ensure_ascii=False, separators=(",", ":"))
+    # search list (small: name, department, id, how many options, the first option) + the options apart, loaded on a tap
+    os.makedirs(f"{OUT}/o", exist_ok=True)
+    for f in os.listdir(f"{OUT}/o"): os.remove(os.path.join(f"{OUT}/o", f))
+    opt = defaultdict(dict)
+    for name, dept, opts, pid in items: opt[pid % 256][pid] = opts
+    for n, d in opt.items():
+        open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
+    body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0]] for name, dept, opts, pid in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
     stats = {"v": ver, "files": n_files, "variants": len(PR), "named_variants": len(VP), "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
