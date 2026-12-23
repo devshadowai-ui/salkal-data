@@ -444,6 +444,7 @@ def store_prices(url, session, chain=None, top=None):
     bkg, bunit = defaultdict(list), defaultdict(list)
     simple = defaultdict(list)
     xkg, xunit = defaultdict(list), defaultdict(list)
+    gb = defaultdict(dict)
     def exact(name, p, weighted):
         ex = exact_of(name)
         if not ex: return
@@ -483,9 +484,10 @@ def store_prices(url, session, chain=None, top=None):
         g, _ = generic_of(name)
         weighted = is_weighted(it, name)
         code = ci_text(it, "itemcode").strip()
+        bcode = None
         # רק ברקוד אמיתי של מוצר ארוז: לא במשקל, ולא קוד פנימי של הסניף (13 ספרות שמתחיל ב-2)
         if not weighted and BC_RE.match(code) and not (len(code) == 13 and code[0] == "2"):
-            code = code.lstrip("0")
+            code = code.lstrip("0"); bcode = code
             for sn in CODE2SIMPLE.get(code, ()): simple[sn].append(p)
             if len(code) >= 7:
                 with BC_LOCK:
@@ -501,7 +503,9 @@ def store_prices(url, session, chain=None, top=None):
         d = classify(tidy(name))
         if d != -1 and d != GDEPT.get(g, d): exact(name, p, weighted); continue          # "חלב גוף" (פארם) לא נכנס ל"חלב" — מוצר מדויק משלו
         bucket = kg if weighted else unit
-        for t in [g] + ANCESTORS.get(g, []): bucket[t].append(p)
+        for t in [g] + ANCESTORS.get(g, []):
+            bucket[t].append(p)
+            if bcode: gb[t][bcode] = p                  # same-product pricing (uniform_prices): the barcodes behind each name
         toks = [t for t in key(tidy(name)).split() if len(t) >= 2 and not re.search(r"\d", t)]
         if toks:
             with ALIAS_LOCK:
@@ -520,7 +524,81 @@ def store_prices(url, session, chain=None, top=None):
             e = acc[k]; e[0] += median(v); e[1] += 1
             TOK_CNT[k] += len(v)
     xout = {k: round(median(xkg[k] if len(xkg[k]) > len(xunit[k]) else xunit[k]), 2) for k in set(xkg) | set(xunit)}
-    return out, xout
+    gk = {g: (trimmed_mean(kg[g]) if kg[g] else None, len(kg[g]), trimmed_mean(unit[g]) if unit[g] else None, len(unit[g])) for g in set(kg) | set(unit)}
+    return out, xout, {"gb": dict(gb), "gk": gk}
+
+
+# ---------- אחידות (23 Dec): משווים אותם מוצרים בדיוק, באותה יחידה, בלי חריגים ----------
+# A general name ("חלב", "לחם") used to be the average of whatever that branch sells under it, so a big branch with
+# goat milk and 2 L cartons looked dearer, and some branches were priced per kg while others per pack.
+# 1. One unit per name for the whole country (per kg or per item, by where most items are); a branch without it = missing.
+# 2. Packaged names: a price index over the barcodes sold in many branches of several chains — each branch's price for those
+#    same barcodes against their national median — times one reference price. A branch with none of them is scaled the same
+#    way from its own average, so every branch is on one scale.
+# 3. A value more than 3× above or below the national median of that name is dropped (reported).
+COMMON_MIN_STORES, COMMON_MIN_CHAINS, COMMON_MAX = 15, 3, 12
+def uniform_prices(stores, report):
+    raw = [s for s in stores if s.get("_raw")]
+    if not raw: return
+    n_st = len(raw)
+    # 1. unit per name
+    votes = Counter()
+    for s in raw:
+        for g, (mk, nk, mu, nu) in s["_raw"]["gk"].items(): votes[g] += nk - nu
+    by_kg = {g for g, v in votes.items() if v > 0}
+    for g in votes: KG_VOTES[g] = 1 if g in by_kg else -1
+    unit_drop = 0
+    for s in raw:
+        g_out = s["g"]
+        for g, (mk, nk, mu, nu) in s["_raw"]["gk"].items():
+            v = mk if g in by_kg else mu
+            if v is None:
+                if g in g_out: del g_out[g]; unit_drop += 1
+            else: g_out[g] = v
+    # 2. same barcodes
+    seen, chains_of = defaultdict(Counter), defaultdict(lambda: defaultdict(set))
+    for s in raw:
+        b = s.get("brand") or s["chain"]
+        for g, codes in s["_raw"]["gb"].items():
+            if g in by_kg: continue
+            for c in codes: seen[g][c] += 1; chains_of[g][c].add(b)
+    need = max(COMMON_MIN_STORES, int(n_st * .03))
+    common = {}
+    for g, cnt in seen.items():
+        cs = [c for c, n in cnt.most_common() if n >= need and len(chains_of[g][c]) >= COMMON_MIN_CHAINS][:COMMON_MAX]
+        if cs: common[g] = cs
+    nat = {g: {c: median([s["_raw"]["gb"][g][c] for s in raw if c in s["_raw"]["gb"].get(g, {})]) for c in cs} for g, cs in common.items()}
+    ref = {g: median(list(m.values())) for g, m in nat.items()}
+    idx = defaultdict(dict)
+    for s in raw:
+        for g, cs in common.items():
+            have = s["_raw"]["gb"].get(g, {})
+            r = [have[c] / nat[g][c] for c in cs if c in have and nat[g][c]]
+            if r: idx[g][id(s)] = median(r)
+    by_idx = fallback = 0
+    for g, cs in common.items():
+        if g not in ref or not ref[g]: continue
+        own = [s["g"][g] for s in raw if id(s) in idx[g] and g in s["g"]]
+        # a branch with none of the common barcodes: its own average, against the average of branches that have them
+        base = median(own) / median(list(idx[g].values())) if own and idx[g] else None
+        for s in raw:
+            if g not in s["g"]: continue
+            if id(s) in idx[g]: s["g"][g] = round(ref[g] * idx[g][id(s)], 2); by_idx += 1
+            elif base: s["g"][g] = round(ref[g] * s["g"][g] / base, 2); fallback += 1
+    # 3. outliers
+    vals = defaultdict(list)
+    for s in raw:
+        for g, v in s["g"].items():
+            if not g.startswith("~"): vals[g].append(v)
+    med = {g: median(v) for g, v in vals.items() if len(v) >= 10}
+    out_drop, out_ex = Counter(), []
+    for s in raw:
+        for g in [g for g, v in s["g"].items() if g in med and med[g] and (v > 3 * med[g] or v < med[g] / 3)]:
+            if len(out_ex) < 25: out_ex.append(f"{s.get('brand') or s['chain']} {s.get('name', '')[:20]}: {g} {s['g'][g]} (חציון {med[g]})")
+            del s["g"][g]; out_drop[s["chain"]] += 1
+    for s in raw: del s["_raw"]
+    report.append(f"⚖️ אחידות: {len(by_kg)} שמות לפי ק״ג, {unit_drop} מחירים ביחידה אחרת הוצאו · {len(common)} שמות לפי ברקודים משותפים ({by_idx:,} מחירים; {fallback:,} לפי הממוצע של הסניף) · חריגים (פי 3 מהחציון) שהוצאו: {sum(out_drop.values()):,} " + ", ".join(f"{c} {n}" for c, n in out_drop.most_common(8)))
+    if out_ex: report.append("   דוגמאות לחריגים: " + " ; ".join(out_ex[:12]))
 
 
 # ---------- מיקום סניפים (פעם אחת לכל כתובת; נשמר ב-geo-cache.json) ----------
@@ -838,7 +916,7 @@ def main():
                 for sid, res in ex.map(work, files.items()):
                     if not res: continue
                     info = info_of(sid)
-                    got.append({"chain": chain, "brand": brand_of(chain, info["name"]), "id": sid, "name": info["name"], "city": info["city"], "addr": info["addr"], "g": res[0], "x": res[1]})
+                    got.append({"chain": chain, "brand": brand_of(chain, info["name"]), "id": sid, "name": info["name"], "city": info["city"], "addr": info["addr"], "g": res[0], "x": res[1], "_raw": res[2]})
             # ממוצע ארצי לכל מותג (השם שעל השלט): ממוצע של הסניפים שלו
             cg, by_brand = defaultdict(list), defaultdict(list)
             for s in got:
@@ -855,6 +933,19 @@ def main():
         except Exception as e:
             report.append(f"❌ {chain}: {str(e)[:150]}")
         print(report[-1], flush=True)
+
+    try: uniform_prices(stores_all, report)
+    except Exception as e:
+        report.append(f"❌ אחידות מחירים: {str(e)[:150]}")
+        for s in stores_all: s.pop("_raw", None)
+    by_b = defaultdict(list)
+    for s in stores_all: by_b[s.get("brand") or s["chain"]].append(s)
+    for b, sts in by_b.items():                 # the brands' national averages again, from the uniform prices
+        bg = defaultdict(list)
+        for s in sts:
+            for g, p in s["g"].items(): bg[g].append(p)
+        if b in chains: chains[b]["g"] = {g: trimmed_mean(v) for g, v in bg.items()}
+    print(report[-1], flush=True)
 
     stores_all = quality_gate(stores_all, chains, report)
 
