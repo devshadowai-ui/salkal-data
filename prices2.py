@@ -5,7 +5,7 @@
 מוצר בלי שם בתצוגה לא מופיע בחיפוש, אבל נמצא בסריקה לפי ברקוד (שם הרשת + מחיר בכל סניף).
 
 פלט (תיקייה prices2/, שום קובץ של התהליך הישן לא נוגעים בו):
-  prices2/items.json      — מוצרי התצוגה: [שם, מחלקה, [[מזהה גרסה, גודל, לק"ג], ...]]
+  prices2/items.json      — מוצרי התצוגה: [שם, מחלקה, [[גודל, לק"ג, [מזהי גרסה...]], ...], מזהה]  (בגודל עם כמה ברקודים — המחיר בסניף הוא הזול מביניהם)
   prices2/b/<n>.json      — לכל מזהה גרסה: [שם אצל הרשת, {אינדקס סניף ב-prices/s.json: מחיר}]   (n = fnv(מזהה) % 512)
   prices2/v.json          — גרסה (שווה ל-v של prices/s.json) ומספרים לבדיקה
 """
@@ -116,14 +116,17 @@ def main():
     for pid, vids in groups.items():
         name = names["p"][pid][0]
         dept = next((d for d, _ in VD[pid].most_common() if d != -1), -1)
-        vs = []
+        sizes = {}                                        # one option per size; same-size barcodes (other packers) priced together
         for v in vids:
             raw = VN[v].most_common(1)[0][0]
             kg = 1 if VK[v] * 2 > sum(VN[v].values()) else 0
-            vs.append([v, size_of(raw), kg, len(PR[v])])
-        vs.sort(key=lambda x: -x[3])                      # most stocked size first
-        items.append([name, dept, [x[:3] for x in vs], pid])
-    items.sort(key=lambda x: -sum(len(PR[v[0]]) for v in x[2]))
+            lab = "לק\"ג" if kg else size_of(raw)
+            o = sizes.setdefault(lab, [lab, kg, [], 0])
+            o[2].append(v); o[3] += len(PR[v])
+        opts = sorted(sizes.values(), key=lambda o: -o[3])  # most stocked size first
+        items.append([name, dept, [o[:3] for o in opts], pid, sum(o[3] for o in opts)])
+    items.sort(key=lambda x: -x[4])
+    items = [x[:4] for x in items]
 
     os.makedirs(f"{OUT}/b", exist_ok=True)
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
