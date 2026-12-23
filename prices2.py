@@ -61,6 +61,26 @@ def pack_prices(pr):
     return out
 
 
+# Eggs (Tal, 24 Dec): one display product per kind and size letter — "ביצים L", "ביצי חופש M", "ביצים אורגניות XL" —
+# with the counts (12 / 18 / 30) as its options. Everything sold as plain "ביצים" is split by the chain's own name.
+EGG_NAMES = {"ביצים", "ביצי חופש", "ביצים אורגניות", "ביצי אומגה", "ביצים אומגה", "ביצים טריות"}
+def egg_name(raw):
+    t = re.sub(r"(?<=[א-ת])(?=[A-Za-z])|(?<=[A-Za-z])(?=[א-ת])", " ", raw)          # "ביציםXL" -> "ביצים XL"
+    t = " " + re.sub(r"[`'\"*.\-]", " ", t) + " "
+    kind = "ביצים אורגניות" if "אורגני" in t else "ביצי חופש" if "חופש" in t else "ביצי אומגה" if "אומגה" in t else "ביצים"
+    size = ("XL" if re.search(r"\sXL\s|ענק|אקסטרה", t, re.I) else "L" if re.search(r"\sL\s|לארג|גדול", t, re.I) else
+            "M" if re.search(r"\sM\s|בינוני|בנוני|מידיום", t, re.I) else "S" if re.search(r"\sS\s|קטן", t, re.I) else "")
+    return f"{kind} {size}".strip()
+
+
+def drop_outliers(pr):
+    """a branch price 3x above / below the product's own median is left out (a per-kg price, a typo, a pack of many)"""
+    if len(pr) < 5: return pr, 0
+    v = sorted(pr.values()); m = v[len(v) // 2]
+    keep = {i: p for i, p in pr.items() if m / 3 < p < m * 3}
+    return keep, len(pr) - len(keep)
+
+
 def main():
     t0 = time.time()
     names = json.load(open("names2/products.json", encoding="utf-8"))
@@ -128,11 +148,19 @@ def main():
         print(f"{chain}: {len(todo)} branches", flush=True)
 
     # display products and their sizes
-    groups = defaultdict(list)
-    for vid, pid in VP.items(): groups[pid].append(vid)
+    dropped = 0
+    for vid in list(PR):
+        PR[vid], d = drop_outliers(PR[vid]); dropped += d
+    groups, gname = defaultdict(list), {}
+    for vid, pid in VP.items():
+        nm = names["p"][pid][0]
+        if nm in EGG_NAMES:
+            nm = egg_name(VN[vid].most_common(1)[0][0]); pid = 1_000_000 + fnv(nm) % 1_000_000    # stable id from the name
+        groups[pid].append(vid); gname[pid] = nm
+        VD.setdefault(pid, VD.get(VP[vid], Counter()))
     items = []
     for pid, vids in groups.items():
-        name = names["p"][pid][0]
+        name = gname[pid]
         dept = next((d for d, _ in VD[pid].most_common() if d != -1), -1)
         sizes = {}                                        # one option per size; same-size barcodes (other packers) priced together
         for v in vids:
@@ -164,7 +192,7 @@ def main():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
     body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0]] for name, dept, opts, pid in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
-    stats = {"v": ver, "files": n_files, "variants": len(PR), "named_variants": len(VP), "items": len(items),
+    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps(stats, ensure_ascii=False), flush=True)
