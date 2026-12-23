@@ -68,6 +68,8 @@ def main():
             if not name or p <= 0 or p > 2000: continue
             name = P.html.unescape(name)
             if P.JUNK_RE.search(name): continue
+            g, _ = P.generic_of(name)
+            if P.wholesale(name, P.GDEPT.get(g, -1) if g else -1): continue      # a pack for shops (same rule as prices.py)
             code = P.ci_text(it, "itemcode").strip()
             weighted = P.is_weighted(it, name)
             ex = P.exact_of(name)
