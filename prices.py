@@ -432,6 +432,22 @@ X_TODO_D = defaultdict(Counter)
 # "not a product" in simple-map.json ("-": deposit, bag, delivery fee…): left out of everything — prices, brands, barcodes, promos.
 # Their barcodes go to not-products.json, which collect.py and promos.py read too.
 NP_CODES = set()
+# An item priced far above what its general name usually costs (a whole carton of 24, perfume, a suitcase filed under a food
+# word) is not something the app needs: it's left out of everything, so one odd item can't become a branch's price for the name
+# (3 Shufersal branches had "חלב" at 169.50 ₪). "Usually costs" = the median of last night's brand averages for that name.
+TOO_DEAR = 4
+TYPICAL = {}
+def load_typical():
+    try:
+        ch = json.load(open("prices/index.json", encoding="utf-8")).get("chains", {})
+        acc = defaultdict(list)
+        for b, v in ch.items():
+            if v.get("stores", 0) >= 3:
+                for g, p in v.get("g", {}).items():
+                    if not g.startswith("~") and p: acc[g].append(p)
+        TYPICAL.update({g: median(v) for g, v in acc.items() if len(v) >= 5})
+    except Exception as e: print("typical prices:", e)
+DEAR_N, DEAR_EX, DEAR_LOCK = Counter(), {}, threading.Lock()
 from functools import lru_cache
 @lru_cache(maxsize=None)
 def not_product(name):
@@ -482,6 +498,11 @@ def store_prices(url, session, chain=None, top=None):
             continue
         g, _ = generic_of(name)
         weighted = is_weighted(it, name)
+        if g and not weighted and g in TYPICAL and p > TOO_DEAR * TYPICAL[g]:   # far too dear for its name: not a product the app needs (per-kg items are compared elsewhere)
+            with DEAR_LOCK:
+                DEAR_N[chain] += 1
+                if len(DEAR_EX) < 400: DEAR_EX[re.sub(r"\s+", " ", name).strip()] = (g, p, TYPICAL[g])
+            continue
         code = ci_text(it, "itemcode").strip()
         # רק ברקוד אמיתי של מוצר ארוז: לא במשקל, ולא קוד פנימי של הסניף (13 ספרות שמתחיל ב-2)
         if not weighted and BC_RE.match(code) and not (len(code) == 13 and code[0] == "2"):
@@ -800,6 +821,7 @@ def quality_gate(stores_all, chains, report):
 
 def main():
     t0 = time.time(); report = []
+    load_typical()
     chains, stores_all = {}, []          # chain -> {"g":..., "w":...} ; stores_all: list of store dicts
     local = []
     try:   # רשתות שהורדו לתיקייה dumps/ ומהשרת בישראל (קרפור, ויקטורי, חצי חינם, סיטי מרקט, טיב טעם...)
@@ -856,6 +878,9 @@ def main():
             report.append(f"❌ {chain}: {str(e)[:150]}")
         print(report[-1], flush=True)
 
+    if DEAR_N:
+        report.append(f"💸 מוצרים יקרים מדי לשם שלהם (פי {TOO_DEAR}+ מהמחיר הרגיל) שהוצאו: {sum(DEAR_N.values()):,} — " + ", ".join(f"{c} {n:,}" for c, n in DEAR_N.most_common(10)))
+        report.append("   דוגמאות: " + " ; ".join(f"{n} {p} ₪ ({g}, רגיל {t})" for n, (g, p, t) in sorted(DEAR_EX.items(), key=lambda kv: -kv[1][1] / kv[1][2])[:20]))
     stores_all = quality_gate(stores_all, chains, report)
 
     if len(stores_all) < 50:
