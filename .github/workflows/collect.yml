@@ -61,9 +61,9 @@ jobs:
           if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il; else echo "no recent files from the Israeli server"; fi
       - run: python collect.py
       - run: python prices.py
+        continue-on-error: true
       - name: fast comparison files (prices/s.json + prices/k/, cut from the city files; if this fails the app uses the city files)
         run: python shards.py
-        continue-on-error: true
         continue-on-error: true
       - name: alert Tal when a chain failed (GitHub sends the issue to his email)
         if: always()
