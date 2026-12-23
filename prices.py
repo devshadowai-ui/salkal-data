@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, date
 
 import requests
-from collect import (get, parse_xml, ci_all, ci_text, file_info, CERB, CERB_CHAINS, UA, _tok, key, tidy, CATS, classify, DEPTS, JUNK_RE)
+from collect import (get, parse_xml, ci_all, ci_text, file_info, CERB, CERB_CHAINS, UA, _tok, key, tidy, CATS, classify, DEPTS, JUNK_RE, wholesale)
 
 MAX_STORES = int(os.environ.get("MAX_STORES", "700"))   # תקרת סניפים לרשת (ביטחון לזמן ריצה)
 
@@ -448,6 +448,7 @@ def load_typical():
         TYPICAL.update({g: median(v) for g, v in acc.items() if len(v) >= 5})
     except Exception as e: print("typical prices:", e)
 DEAR_N, DEAR_EX, DEAR_LOCK = Counter(), {}, threading.Lock()
+WS_N, WS_EX = Counter(), {}
 from functools import lru_cache
 @lru_cache(maxsize=None)
 def not_product(name):
@@ -497,6 +498,15 @@ def store_prices(url, session, chain=None, top=None):
                 with X_LOCK: NP_CODES.add(c0)
             continue
         g, _ = generic_of(name)
+        ws = wholesale(name, GDEPT.get(g, -1) if g else -1)
+        if ws:                                     # a pack for shops (carton of 24, crate, 10 L…): out of everything, catalog and promos too
+            c0 = ci_text(it, "itemcode").strip().lstrip("0")
+            with DEAR_LOCK:
+                WS_N[chain] += 1
+                if len(WS_EX) < 400: WS_EX[re.sub(r"\s+", " ", name).strip()] = ws
+            if c0:
+                with X_LOCK: NP_CODES.add(c0)
+            continue
         weighted = is_weighted(it, name)
         if g and not weighted and g in TYPICAL and p > TOO_DEAR * TYPICAL[g]:   # far too dear for its name: not a product the app needs (per-kg items are compared elsewhere)
             with DEAR_LOCK:
@@ -878,6 +888,9 @@ def main():
             report.append(f"❌ {chain}: {str(e)[:150]}")
         print(report[-1], flush=True)
 
+    if WS_N:
+        report.append(f"📦 מוצרים סיטונאיים שהוצאו (קרטון של 24, ארגז, 10 ליטר…): {sum(WS_N.values()):,} — " + ", ".join(f"{c} {n:,}" for c, n in WS_N.most_common(10)))
+        report.append("   דוגמאות: " + " ; ".join(f"{n} ({w})" for n, w in list(WS_EX.items())[:25]))
     if DEAR_N:
         report.append(f"💸 מוצרים יקרים מדי לשם שלהם (פי {TOO_DEAR}+ מהמחיר הרגיל) שהוצאו: {sum(DEAR_N.values()):,} — " + ", ".join(f"{c} {n:,}" for c, n in DEAR_N.most_common(10)))
         report.append("   דוגמאות: " + " ; ".join(f"{n} {p} ₪ ({g}, רגיל {t})" for n, (g, p, t) in sorted(DEAR_EX.items(), key=lambda kv: -kv[1][1] / kv[1][2])[:20]))
