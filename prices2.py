@@ -20,6 +20,7 @@ import extras
 
 SHARDS = 512
 OUT = "prices2"
+PCT_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
 SIZE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(ק\"ג|קג|קילו|גרם|גר|ג'|ג|מ\"ל|מ״ל|מל|מ|ליטר|ל'|ל|יח'|יחידות|יח)(?![א-ת])")
 UNIT = {"ק\"ג": "ק\"ג", "קג": "ק\"ג", "קילו": "ק\"ג", "גרם": "גרם", "גר": "גרם", "ג'": "גרם", "ג": "גרם",
         "מ\"ל": "מ\"ל", "מ״ל": "מ\"ל", "מל": "מ\"ל", "מ": "מ\"ל", "ליטר": "ליטר", "ל'": "ליטר", "ל": "ליטר", "יח'": "יח'", "יחידות": "יח'", "יח": "יח'"}
@@ -163,11 +164,35 @@ def main():
             nm = egg_name(VN[vid].most_common(1)[0][0]); pid = 1_000_000 + fnv(nm) % 1_000_000    # stable id from the name
         groups[pid].append(vid); gname[pid] = nm
         VD.setdefault(pid, VD.get(VP[vid], Counter()))
-    byname = {}                                               # the same name twice (produce + a named product): one item
-    for pid in sorted(groups, key=lambda q: q >= 2_000_000):
-        if gname[pid] in byname and pid >= 2_000_000:
-            groups[byname[gname[pid]]] += groups.pop(pid)
-        else: byname.setdefault(gname[pid], pid)
+    # only 100% identical goods share a product (Tal, 24 Dec): weighed at the counter vs a closed pack, and a different
+    # fat/alcohol percent in the chains' own names, become separate products ("גבינה צהובה עמק 15%", "... במשקל")
+    split = 0
+    for pid in list(groups):
+        parts = defaultdict(list)
+        for v in groups[pid]:
+            raw = VN[v].most_common(1)[0][0]
+            kg = 1 if VK[v] * 2 > sum(VN[v].values()) else 0
+            m = PCT_RE.search(raw)
+            pc = m.group(1).replace(",", ".") if m else None
+            if pc and "." in pc: pc = pc.rstrip("0").rstrip(".")
+            parts[(kg, pc)].append(v)
+        if len(parts) < 2: continue
+        kgs, pcts = {k for k, _ in parts}, {c for _, c in parts if c}
+        base = gname[pid]; groups[pid] = []
+        for (kg, pc), vs in parts.items():
+            nm = base
+            if pc and len(pcts) > 1:
+                nm = PCT_RE.sub("", nm).strip() + f" {pc}%"
+            if kg and len(kgs) > 1: nm += " במשקל"
+            nm = re.sub(r"\s+", " ", nm).strip()
+            if nm == base: groups[pid] = vs; continue
+            q = 3_000_000 + fnv(nm) % 1_000_000
+            groups[q] = groups.get(q, []) + vs; gname[q] = nm; VD.setdefault(q, VD.get(pid, Counter())); split += 1
+    for pid in [q for q in groups if not groups[q]]: groups.pop(pid)
+    byname = {}                                               # the same name twice (produce + a named product, or after a split): one item
+    for pid in sorted(groups):
+        if gname[pid] in byname: groups[byname[gname[pid]]] += groups.pop(pid)
+        else: byname[gname[pid]] = pid
     items = []
     for pid, vids in groups.items():
         name = gname[pid]
@@ -205,7 +230,7 @@ def main():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
     body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0]] for name, dept, opts, pid in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
-    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "items": len(items),
+    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "split": split, "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps(stats, ensure_ascii=False), flush=True)
