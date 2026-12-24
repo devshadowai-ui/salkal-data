@@ -193,11 +193,14 @@ def main():
     for pid in sorted(groups):
         if gname[pid] in byname: groups[byname[gname[pid]]] += groups.pop(pid)
         else: byname[gname[pid]] = pid
-    items = []
+    items, off_dept = [], 0
     for pid, vids in groups.items():
         name = gname[pid]
         dept = next((d for d, _ in VD[pid].most_common() if d != -1), -1)
         sizes = {}                                        # one option per size; same-size barcodes (other packers) priced together
+        if dept != -1:                                    # a barcode the chains' names put in another department isn't this product (grape juice / Schweppes under grapes)
+            keep = [v for v in vids if P.classify(P.tidy(VN[v].most_common(1)[0][0])) in (dept, -1)]
+            off_dept += len(vids) - len(keep); vids = keep or vids
         for v in vids:
             raw = VN[v].most_common(1)[0][0]
             kg = 1 if VK[v] * 2 > sum(VN[v].values()) else 0
@@ -230,7 +233,7 @@ def main():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
     body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0]] for name, dept, opts, pid in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
-    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "split": split, "items": len(items),
+    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "split": split, "off_dept": off_dept, "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps(stats, ensure_ascii=False), flush=True)
