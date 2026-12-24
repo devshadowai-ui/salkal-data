@@ -123,6 +123,8 @@ def main():
                 if not k: continue
                 vid = "n:" + k                       # no real barcode (weighed / the branch's own code): by its exact name
                 pid = MK.get(k)
+            if pid is None and g and P.GDEPT.get(g) == 0:     # fresh fruit & veg with no name of their own: the old produce name ("עגבניה", "מלפפון")
+                pid = "g:" + g
             rows.append((vid, pid, p, name, weighted))
         return rows
 
@@ -153,11 +155,19 @@ def main():
         PR[vid], d = drop_outliers(PR[vid]); dropped += d
     groups, gname = defaultdict(list), {}
     for vid, pid in VP.items():
+        if isinstance(pid, str):                              # produce by its old name: stable id from the name
+            nm = pid[2:]; pid = 2_000_000 + fnv(nm) % 1_000_000; groups[pid].append(vid); gname[pid] = nm
+            VD.setdefault(pid, Counter({0: 1})); continue
         nm = names["p"][pid][0]
         if nm in EGG_NAMES:
             nm = egg_name(VN[vid].most_common(1)[0][0]); pid = 1_000_000 + fnv(nm) % 1_000_000    # stable id from the name
         groups[pid].append(vid); gname[pid] = nm
         VD.setdefault(pid, VD.get(VP[vid], Counter()))
+    byname = {}                                               # the same name twice (produce + a named product): one item
+    for pid in sorted(groups, key=lambda q: q >= 2_000_000):
+        if gname[pid] in byname and pid >= 2_000_000:
+            groups[byname[gname[pid]]] += groups.pop(pid)
+        else: byname.setdefault(gname[pid], pid)
     items = []
     for pid, vids in groups.items():
         name = gname[pid]
