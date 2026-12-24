@@ -246,11 +246,14 @@ def main():
         if len(parts) < 2: continue
         kgs, pcts = {k for k, _ in parts}, {c for _, c in parts if c}
         base = gname[pid]; groups[pid] = []
+        kgw = Counter()                                   # which way it's mostly sold (weighed / packed) keeps the plain name
+        for (kg, _), vs in parts.items(): kgw[kg] += sum(len(PR[v]) for v in vs)
+        main_kg = kgw.most_common(1)[0][0]
         for (kg, pc), vs in parts.items():
             nm = base
             if pc and len(pcts) > 1:
                 nm = PCT_RE.sub("", nm).strip() + f" {pc}%"
-            if kg and len(kgs) > 1: nm += " במשקל"
+            if len(kgs) > 1 and kg != main_kg: nm += " במשקל" if kg else " ארוז"
             nm = re.sub(r"\s+", " ", nm).strip()
             if nm == base: groups[pid] = vs; continue
             q = 3_000_000 + fnv(nm) % 1_000_000
