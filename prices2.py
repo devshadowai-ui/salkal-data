@@ -186,9 +186,42 @@ def main():
             b = mf_brand(VM[v].most_common(1)[0][0])
             if b.lower() not in BAD_MF and MFC[b] >= 3 and re.search(r"[א-תa-zA-Z]", b): return b
         return None
+    # a general name ("לחם", "חלב") holds different kinds: the words that tell them apart in the chains' own names become
+    # part of the name ("לחם כוסמין", "לחם שיפון", "חלב נטול לקטוז") — Tal, 24 Dec. Not sizes, brands, kashrut, packaging or
+    # numbers, and only words that appear in 3+ different chain names (a name cut at 20 letters leaves half words)
+    WORDF = Counter()
+    for c in VN.values():
+        for w in set(re.findall(r"[א-ת]+(?:['׳][א-ת]*)?", c.most_common(1)[0][0])): WORDF[w] += 1
+    BW = {w for b in BRANDS for w in b.split()}
+    VSTOP = set("מהדרין בדץ בד ץ בדצ עדה חרדית כשר כשרות לפסח פסח בהשגחת השגחה רבנות הרב שקית שקיות קרטון בקרטון בשקית ארוז ארוזה ארוזים "
+                "מארז במארז אריזה אריזת חיסכון חסכון יח יחידות יחידה גרם גר ק ג קג קילו ליטר ל מ ל מל מיליליטר בקבוק פחית טרי טרייה טריים "
+                "חדש חדשה מבצע אישי משפחתי גדול גדולה קטן קטנה בינוני מיני ענק ישראלי תוצרת הארץ פרוס פרוסות פרוסה שלם שלמה כ את של עם ו ב".split())
+    VSTOP |= {"אורגני", "אורגנית", "אורגניים"} - set()
+    def var_words(v, base_w):
+        raw = VN[v].most_common(1)[0][0]
+        out = []
+        for w in re.findall(r"[א-ת]+(?:['׳][א-ת]*)?", raw):
+            if w in base_w or w in VSTOP or w in BW or len(w) < 2 or WORDF[w] < 3 or w in out: continue
+            out.append(w)
+            if len(out) == 2: break
+        return " ".join(out)
+    brandless = {pid for pid in groups if 1_000_000 <= pid < 2_000_000 or (pid < 1_000_000 and not names["p"][pid][2])}
+    vsplit = 0
+    for pid in list(groups):
+        if pid >= 1_000_000 or pid not in brandless or len(gname[pid].split()) > 2: continue   # only short general names
+        base = gname[pid]; bw = set(base.split())
+        parts = defaultdict(list)
+        for v in groups[pid]: parts[var_words(v, bw)].append(v)
+        if len(parts) < 2: continue
+        groups[pid] = []
+        for w, vs in parts.items():
+            nm = f"{base} {w}".strip()
+            if nm == base: groups[pid] += vs; continue
+            q = 3_000_000 + fnv(nm) % 1_000_000
+            groups[q] = groups.get(q, []) + vs; gname[q] = nm; VD.setdefault(q, VD.get(pid, Counter())); brandless.add(q); vsplit += 1
     bsplit = 0
     for pid in list(groups):
-        if pid >= 2_000_000 or (pid < 1_000_000 and names["p"][pid][2]): continue   # produce, or a name that already has its brand (eggs split too — Tal)
+        if pid not in brandless: continue   # produce, or a name that already has its brand (eggs split too — Tal)
         parts = defaultdict(list)
         for v in groups[pid]: parts[brand_of(v) if not v.startswith("n:") else None].append(v)
         if len(parts) < 2 and None in parts: continue
@@ -224,6 +257,8 @@ def main():
             groups[q] = groups.get(q, []) + vs; gname[q] = nm; VD.setdefault(q, VD.get(pid, Counter())); split += 1
     for pid in [q for q in groups if not groups[q]]: groups.pop(pid)
     byname = {}                                               # the same name twice (produce + a named product, or after a split): one item
+    ALIAS = {"סוכר": "סוכר לבן"}                                  # a bare general name that is really one kind
+    for pid in groups: gname[pid] = ALIAS.get(gname[pid], gname[pid])
     spell = lambda n: re.sub(r"וו", "ו", re.sub(r"יי", "י", n))   # "עגבנייה" = "עגבניה"
     for pid in sorted(groups):
         k = spell(gname[pid])
@@ -269,7 +304,7 @@ def main():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
     body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0], st] for name, dept, opts, pid, st in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
-    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(items),
+    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps(stats, ensure_ascii=False), flush=True)
