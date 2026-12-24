@@ -1,0 +1,22 @@
+name: התהליך החדש — הפעלה לילית
+
+# Starts the new process (names2.yml on the new-process branch) every night, right after the catalog update
+# (collect.yml) succeeds, so prices2/ uses tonight's files and tonight's branch list. Changes nothing on main.
+on:
+  workflow_run:
+    workflows: ["עדכון קטלוג מוצרים"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+
+jobs:
+  start:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: start names2.yml on new-process
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/names2.yml/dispatches" -f ref=new-process
