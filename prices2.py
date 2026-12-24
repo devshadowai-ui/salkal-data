@@ -5,7 +5,7 @@
 מוצר בלי שם בתצוגה לא מופיע בחיפוש, אבל נמצא בסריקה לפי ברקוד (שם הרשת + מחיר בכל סניף).
 
 פלט (תיקייה prices2/, שום קובץ של התהליך הישן לא נוגעים בו):
-  prices2/items.json      — רשימת החיפוש: [שם, מחלקה, מזהה, מספר אפשרויות, האפשרות הראשונה] (בגודל עם כמה ברקודים — המחיר בסניף הוא הזול מביניהם)
+  prices2/items.json      — רשימת החיפוש: [שם, מחלקה, מזהה, מספר אפשרויות, האפשרות הראשונה, כמה סניפים, השם הקצר לחיפוש (רק כשהוא שונה)] (בגודל עם כמה ברקודים — המחיר בסניף הוא הזול מביניהם)
   prices2/o/<id%256>.json — האפשרויות (גדלים) של כל מוצר תצוגה; items.json עצמו קטן: [שם, מחלקה, מזהה, מספר אפשרויות, האפשרות הראשונה]
   prices2/b/<n>.json      — לכל מזהה גרסה: [שם אצל הרשת, [[מחיר באגורות, סניף ראשון, הפרש, הפרש...], ...]]   (n = fnv(מזהה) % 512;
                             הסניפים = אינדקסים ב-prices2/s.json; כל קבוצה = הסניפים עם אותו מחיר)
@@ -166,95 +166,9 @@ def main():
             nm = egg_name(VN[vid].most_common(1)[0][0]); pid = 1_000_000 + fnv(nm) % 1_000_000    # stable id from the name
         groups[pid].append(vid); gname[pid] = nm
         VD.setdefault(pid, VD.get(VP[vid], Counter()))
-    # every brand its own product (Tal, 24 Dec): a name with no brand in it ("חלב") splits by the brand of each barcode —
-    # a known brand word in the chain's name first, else the manufacturer; the same brand from several suppliers stays one product
-    bcount = Counter(b for n, _, b in names["p"] if b and b in n and re.search(r"[א-ת]", b))   # brands as written in our own names
-    NOT_BRAND = {"פרה", "מעולה", "כיף", "אקס", "מיה", "טבעי", "אורגני", "קלאסי", "ביתי", "טרי", "מקורי"}   # brand words that are also plain words
-    BRANDS = sorted((b for b, c in bcount.items() if c >= 3 and len(b) >= 2 and b not in NOT_BRAND), key=len, reverse=True)
-    def mf_brand(m):
-        m = re.sub(r"[\"'״׳]|בע\s*מ|בעמ|בע\"מ|ltd\.?|מרכז שיתופי.*|תעשיות|מחלבות|מחלבת|ישראל|יבוא|ושיווק|שיווק|והפצה|הפצה|מזון|\(.*?\)|-", " ", m, flags=re.I)
-        w = m.split()
-        return " ".join(w[:2]) if w else ""
-    MFC = Counter()
-    for v, c in VM.items(): MFC[mf_brand(c.most_common(1)[0][0])] += 1
-    BAD_MF = {"", "כללי", "לא ידוע", "שונות", "שונים", "ללא", "אחר", "לא ידוע לא", "unknown", "none"}
-    def brand_of(v):
-        raw = " " + VN[v].most_common(1)[0][0] + " "
-        for b in BRANDS:
-            if f" {b} " in raw: return b
-        if VM.get(v):
-            b = mf_brand(VM[v].most_common(1)[0][0])
-            if b.lower() not in BAD_MF and MFC[b] >= 3 and re.search(r"[א-תa-zA-Z]", b): return b
-        return None
-    # a general name ("לחם", "חלב") holds different kinds: the words that tell them apart in the chains' own names become
-    # part of the name ("לחם כוסמין", "לחם שיפון", "חלב נטול לקטוז") — Tal, 24 Dec. Not sizes, brands, kashrut, packaging or
-    # numbers, and only words that appear in 3+ different chain names (a name cut at 20 letters leaves half words)
-    WORDF = Counter()
-    for c in VN.values():
-        for w in set(re.findall(r"[א-ת]+(?:['׳][א-ת]*)?", c.most_common(1)[0][0])): WORDF[w] += 1
-    BW = {w for b in BRANDS for w in b.split()}
-    VSTOP = set("מהדרין בדץ בד ץ בדצ עדה חרדית כשר כשרות לפסח פסח בהשגחת השגחה רבנות הרב שקית שקיות קרטון בקרטון בשקית ארוז ארוזה ארוזים "
-                "מארז במארז אריזה אריזת חיסכון חסכון יח יחידות יחידה גרם גר ק ג קג קילו ליטר ל מ ל מל מיליליטר בקבוק פחית טרי טרייה טריים "
-                "חדש חדשה מבצע אישי משפחתי גדול גדולה קטן קטנה בינוני מיני ענק ישראלי תוצרת הארץ פרוס פרוסות פרוסה שלם שלמה כ את של עם ו ב".split())
-    VSTOP |= {"אורגני", "אורגנית", "אורגניים"} - set()
-    def var_words(v, base_w):
-        raw = VN[v].most_common(1)[0][0]
-        out = []
-        for w in re.findall(r"[א-ת]+(?:['׳][א-ת]*)?", raw):
-            if w in base_w or w in VSTOP or w in BW or len(w) < 2 or WORDF[w] < 3 or w in out: continue
-            out.append(w)
-            if len(out) == 2: break
-        return " ".join(out)
-    brandless = {pid for pid in groups if 1_000_000 <= pid < 2_000_000 or (pid < 1_000_000 and not names["p"][pid][2])}
-    vsplit = 0
-    for pid in list(groups):
-        if pid >= 1_000_000 or pid not in brandless or len(gname[pid].split()) > 2: continue   # only short general names
-        base = gname[pid]; bw = set(base.split())
-        parts = defaultdict(list)
-        for v in groups[pid]: parts[var_words(v, bw)].append(v)
-        if len(parts) < 2: continue
-        groups[pid] = []
-        for w, vs in parts.items():
-            nm = f"{base} {w}".strip()
-            if nm == base: groups[pid] += vs; continue
-            q = 3_000_000 + fnv(nm) % 1_000_000
-            groups[q] = groups.get(q, []) + vs; gname[q] = nm; VD.setdefault(q, VD.get(pid, Counter())); brandless.add(q); vsplit += 1
-    bsplit = 0
-    for pid in list(groups):
-        if pid not in brandless: continue   # produce, or a name that already has its brand (eggs split too — Tal)
-        parts = defaultdict(list)
-        for v in groups[pid]: parts[brand_of(v) if not v.startswith("n:") else None].append(v)
-        if len(parts) < 2 and None in parts: continue
-        base = gname[pid]; groups[pid] = []
-        for b, vs in parts.items():
-            nm = base if not b or b in base else f"{base} {b}"
-            if nm == base: groups[pid] += vs; continue
-            q = 3_000_000 + fnv(nm) % 1_000_000
-            groups[q] = groups.get(q, []) + vs; gname[q] = nm; VD.setdefault(q, VD.get(pid, Counter())); bsplit += 1
-    # only 100% identical goods share a product (Tal, 24 Dec): weighed at the counter vs a closed pack, and a different
-    # fat/alcohol percent in the chains' own names, become separate products ("גבינה צהובה עמק 15%", "... במשקל")
-    split = 0
-    for pid in list(groups):
-        parts = defaultdict(list)
-        for v in groups[pid]:
-            raw = VN[v].most_common(1)[0][0]
-            kg = 1 if VK[v] * 2 > sum(VN[v].values()) else 0
-            m = PCT_RE.search(raw)
-            pc = m.group(1).replace(",", ".") if m else None
-            if pc and "." in pc: pc = pc.rstrip("0").rstrip(".")
-            parts[(kg, pc)].append(v)
-        if len(parts) < 2: continue
-        kgs, pcts = {k for k, _ in parts}, {c for _, c in parts if c}
-        base = gname[pid]; groups[pid] = []
-        for (kg, pc), vs in parts.items():
-            nm = base
-            if pc and len(pcts) > 1:
-                nm = PCT_RE.sub("", nm).strip() + f" {pc}%"
-            if kg and len(kgs) > 1: nm += " במשקל"
-            nm = re.sub(r"\s+", " ", nm).strip()
-            if nm == base: groups[pid] = vs; continue
-            q = 3_000_000 + fnv(nm) % 1_000_000
-            groups[q] = groups.get(q, []) + vs; gname[q] = nm; VD.setdefault(q, VD.get(pid, Counter())); split += 1
+    # every name = product + what is special about it + brand, nothing of two brands together (names3.py — Tal, 24 Dec)
+    import names3
+    groups, gname, alias, n3 = names3.build(names, groups, gname, VN, VM, VK, VD, PR, PCT_RE)
     for pid in [q for q in groups if not groups[q]]: groups.pop(pid)
     byname = {}                                               # the same name twice (produce + a named product, or after a split): one item
     ALIAS = {"סוכר": "סוכר לבן"}                                  # a bare general name that is really one kind
@@ -262,7 +176,8 @@ def main():
     spell = lambda n: re.sub(r"וו", "ו", re.sub(r"יי", "י", n))   # "עגבנייה" = "עגבניה"
     for pid in sorted(groups):
         k = spell(gname[pid])
-        if k in byname: groups[byname[k]] += groups.pop(pid)
+        if k in byname:
+            groups[byname[k]] += groups.pop(pid); alias.setdefault(byname[k], alias.get(pid, ""))
         else: byname[k] = pid
     items, off_dept = [], 0
     for pid, vids in groups.items():
@@ -278,6 +193,7 @@ def main():
             lab = "לק\"ג" if kg else (size_of(raw) or plain(raw))     # no size in the chain's name: its own name, so the shopper sees what it is
             o = sizes.setdefault(lab, [lab, kg, [], 0])
             o[2].append(v); o[3] += len(PR[v])
+        names3.packs(sizes, VN, PR, dept)                 # a bag and a carton of the same size aren't one thing
         opts = sorted(sizes.values(), key=lambda o: -o[3])  # most stocked size first
         tot = sum(o[3] for o in opts)
         if any(SIZE_RE.search(o[0]) or o[1] for o in opts):   # an option without a size in under 5% of the branches is noise
@@ -302,11 +218,14 @@ def main():
     for name, dept, opts, pid, _ in items: opt[pid % 256][pid] = opts
     for n, d in opt.items():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
-    body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0], st] for name, dept, opts, pid, st in items]}, ensure_ascii=False, separators=(",", ":"))
+    body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0], st] + ([alias[pid]] if alias.get(pid) and alias[pid] != name else []) for name, dept, opts, pid, st in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
-    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(items),
+    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), **n3["stats"], "off_dept": off_dept, "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
+    open(f"{OUT}/no-brand.txt", "w", encoding="utf-8").write(n3["report"])     # left out of the search: no evidence whose product it is
+    if os.environ.get("SALKAL_MAKERS"):                       # trial runs only: the maker each chain wrote, to check the names by
+        json.dump({v: c.most_common(3) for v, c in VM.items() if v in VP}, open(f"{OUT}/makers.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(json.dumps(stats, ensure_ascii=False), flush=True)
 
 
