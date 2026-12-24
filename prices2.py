@@ -20,9 +20,9 @@ import extras
 
 SHARDS = 512
 OUT = "prices2"
-SIZE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(ק\"ג|קג|קילו|גרם|גר|ג'|ג|מ\"ל|מ״ל|מל|ליטר|ל'|ל|יח'|יחידות|יח)(?![א-ת])")
+SIZE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(ק\"ג|קג|קילו|גרם|גר|ג'|ג|מ\"ל|מ״ל|מל|מ|ליטר|ל'|ל|יח'|יחידות|יח)(?![א-ת])")
 UNIT = {"ק\"ג": "ק\"ג", "קג": "ק\"ג", "קילו": "ק\"ג", "גרם": "גרם", "גר": "גרם", "ג'": "גרם", "ג": "גרם",
-        "מ\"ל": "מ\"ל", "מ״ל": "מ\"ל", "מל": "מ\"ל", "ליטר": "ליטר", "ל'": "ליטר", "ל": "ליטר", "יח'": "יח'", "יחידות": "יח'", "יח": "יח'"}
+        "מ\"ל": "מ\"ל", "מ״ל": "מ\"ל", "מל": "מ\"ל", "מ": "מ\"ל", "ליטר": "ליטר", "ל'": "ליטר", "ל": "ליטר", "יח'": "יח'", "יחידות": "יח'", "יח": "יח'"}
 
 
 def fnv(s):
@@ -170,6 +170,9 @@ def main():
             o = sizes.setdefault(lab, [lab, kg, [], 0])
             o[2].append(v); o[3] += len(PR[v])
         opts = sorted(sizes.values(), key=lambda o: -o[3])  # most stocked size first
+        tot = sum(o[3] for o in opts)
+        if any(SIZE_RE.search(o[0]) or o[1] for o in opts):   # an option without a size in under 5% of the branches is noise
+            opts = [o for o in opts if SIZE_RE.search(o[0]) or o[1] or o[3] >= tot * 0.05] or opts
         items.append([name, dept, [o[:3] for o in opts], pid, sum(o[3] for o in opts)])
     items.sort(key=lambda x: -x[4])
     items = [x[:4] for x in items]
