@@ -188,7 +188,7 @@ def main():
         return None
     bsplit = 0
     for pid in list(groups):
-        if pid >= 1_000_000 or names["p"][pid][2]: continue          # eggs / produce, or a name that already has its brand
+        if pid >= 2_000_000 or (pid < 1_000_000 and names["p"][pid][2]): continue   # produce, or a name that already has its brand (eggs split too — Tal)
         parts = defaultdict(list)
         for v in groups[pid]: parts[brand_of(v) if not v.startswith("n:") else None].append(v)
         if len(parts) < 2 and None in parts: continue
