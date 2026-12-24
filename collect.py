@@ -49,6 +49,33 @@ def ci_text(el, tag):
         if isinstance(c.tag, str) and c.tag.lower() == t: return (c.text or "").strip()
     return ""
 
+# ---- Wholesale packs (23 Dec): the app is for homes shopping at retail chains, so a pack for shops is left out of everything —
+# a carton of 24 / 48 units, "24X330 מ\"ל", a crate (ארגז), 10+ litres or 10+ kg of a food or drink, "סיטונאי", "במשטח".
+# Only food and drink names (dept 0–11 of the general name); things normally sold in big counts or sizes (eggs, tea bags,
+# capsules, disposables, pet food, cheese portions…) are in WS_KEEP. Checked on 172k product names (165 matched).
+WS_NUM = r"(\d+(?:[.,]\d+)?)"
+WS_SIZE = r"(?:מ\"ל|מ״ל|מל|ליטר|ל'|ל\b|גרם|גר'|גר\b|ג'|ג׳|ג\b|ק\"ג|ק״ג|קג)"
+WS_KEEP = re.compile(r"ביצי|ביצה|קפסול|תה\b|שקיק|מסטיק|סוכרזית|סוכרה|סוכרלוז|ממתיק|טבליות|ויטמין|כמוסות|תוסף|מרקי|קשי|כוס|שיפוד|תבני|מתכלה|חד\"?פ|צלח|קריסטל|צידנית|ארגז פלסטיק|שישי|רביעי|שלישי|שתילה|אדמה|קומפוסט|בונזו|לכלב|לחתול|כלבים|חתולים|\\d+-\\d+ ?יח|משולש|מותכת|חליט|ארל|גרי|גאמיס|יומי סי|ויניגר|מנות|אורביט|זרעי|טבלאות|למדיח|מעטפ|ניילון|מאפינס|כפית|מזלג|סכין|סומק|שפתון|שטיח|גלגל")
+WS_WORD = re.compile(r"סיטונא|במשטח|\(\d+ ?במשטח\)")
+def wholesale(n, dept):
+    """a pack for shops, not for a home: by its name. dept = the department of its general name (-1 unknown)."""
+    t = re.sub(r"%\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*%", " ", re.sub(r"\s+", " ", n))     # "100%" is not a size
+    if WS_WORD.search(t): return "מילה"
+    food = 0 <= dept <= 11
+    if not food or WS_KEEP.search(t): return None
+    if re.search(r"ארגז", t): return "ארגז"
+    m = re.search(r"(?<![\d.])(\d+)\s*(" + WS_SIZE + r")?\s*[xX×*]\s*(\d+)(?![\d.])\s*(" + WS_SIZE + r"|יח)?", t)
+    if m and (m.group(2) or m.group(4)) and not re.search(r"ס\"מ|ס״מ|cm", t):
+        cnt = min(int(m.group(1)), int(m.group(3)))           # "24X330 מ\"ל" / "330*6 מ\"ל" / "8 ג'*20 יח'": the smaller number is the count
+        if 20 <= cnt <= 200: return "כפול %d" % cnt
+    m = re.search(r"(?<![\d.])(\d+)\s*(?:יחידות|יחי'|יח'|יח׳|יח\b|פחיות|פחית|בקבוקים|קופסאות)", t)
+    if m and 24 <= int(m.group(1)) <= 200: return "%s יח" % m.group(1)
+    m = re.search(r"(?<![\d.%xX×*])(?<![xX×*] )" + WS_NUM + r"\s*(?:ליטר|ל\b(?![.״\"]?ג)|ל'|lt\b|L\b)", t)     # "0.5X12 ליטר" = 12 bottles of half a litre, not 12 litres
+    if m and float(m.group(1).replace(",", ".")) >= 10: return "%s ליטר" % m.group(1)
+    m = re.search(r"(?<![\d.])" + WS_NUM + r"\s*(?:ק\"ג|ק״ג|קג|קילו|kg)", t, re.I)
+    if m and float(m.group(1).replace(",", ".")) >= 10: return "%s קג" % m.group(1)
+    return None
+
 JUNK_RE = re.compile(r"חופשי (יומי|שבועי|חודשי|שנתי|סמסטר)|מנויי? תקופתי|ערך צבור|רב.?קו"
     # טבק, סיגריות ווייפים — לא מופיעים באפליקציה
     r"|טבק|סיגר|ניקוטין|נרגיל|וייפ|\bויפ\b|\bvape|\bhqd\b|elf ?bar|tesla ?bar|\b\d{1,2}k\b|\bocb\b|נייר גלגול|פילטרים? לסיגר|"
