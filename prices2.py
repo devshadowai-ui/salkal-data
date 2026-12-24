@@ -224,9 +224,11 @@ def main():
             groups[q] = groups.get(q, []) + vs; gname[q] = nm; VD.setdefault(q, VD.get(pid, Counter())); split += 1
     for pid in [q for q in groups if not groups[q]]: groups.pop(pid)
     byname = {}                                               # the same name twice (produce + a named product, or after a split): one item
+    spell = lambda n: re.sub(r"וו", "ו", re.sub(r"יי", "י", n))   # "עגבנייה" = "עגבניה"
     for pid in sorted(groups):
-        if gname[pid] in byname: groups[byname[gname[pid]]] += groups.pop(pid)
-        else: byname[gname[pid]] = pid
+        k = spell(gname[pid])
+        if k in byname: groups[byname[k]] += groups.pop(pid)
+        else: byname[k] = pid
     items, off_dept = [], 0
     for pid, vids in groups.items():
         name = gname[pid]
@@ -247,7 +249,7 @@ def main():
             opts = [o for o in opts if SIZE_RE.search(o[0]) or o[1] or o[3] >= tot * 0.05] or opts
         items.append([name, dept, [o[:3] for o in opts], pid, sum(o[3] for o in opts)])
     items.sort(key=lambda x: -x[4])
-    items = [x[:4] for x in items]
+    items = [x[:5] for x in items]
 
     os.makedirs(f"{OUT}/b", exist_ok=True)
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
@@ -262,10 +264,10 @@ def main():
     os.makedirs(f"{OUT}/o", exist_ok=True)
     for f in os.listdir(f"{OUT}/o"): os.remove(os.path.join(f"{OUT}/o", f))
     opt = defaultdict(dict)
-    for name, dept, opts, pid in items: opt[pid % 256][pid] = opts
+    for name, dept, opts, pid, _ in items: opt[pid % 256][pid] = opts
     for n, d in opt.items():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
-    body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0]] for name, dept, opts, pid in items]}, ensure_ascii=False, separators=(",", ":"))
+    body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0], st] for name, dept, opts, pid, st in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
     stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
