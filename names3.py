@@ -18,7 +18,7 @@ NO_BRAND = set("טיטולים לקקנים לקקן קיווי טקסטיל ק�
                "צומה גליליות קצפיות סנדוויצ'ון שלגון סביבון מיני זירו דל בלי פלוס פלטינום 5 12 D3 מובחר עשיר דקים שטוחים רחב תכלת נתח לימונית כפרי כפרית "
                "דאבל טריפל סופר ג'מבו סיני טרופי שמיניות טעמים לונגו לואיזה פלטה ז'אוול בר פראנוי מולטי קלאסיק קריספי קריספיות אקסטרא סקוטי מוסקטו "
                "גוורצטרמינר סרוולד קימל וינר צ'וריסוס צוריסוס שוקוצ'יפס בעלז מהדרין בחושה מחייב סמוצ'י שלגוני אובלי בונבון נפוליטנים קנקרס XL "
-               "פרוביוטי מגה מאסק פיור פה נשמה פסגור".split()) | {'בד"ץ', "בד''ץ", "ביצי חופש"}
+               "ללס לל זוג עוף חריף אישי משפחתי פרוביוטי מגה מאסק פיור פה נשמה פסגור".split()) | {'בד"ץ', "בד''ץ", "ביצי חופש"}
 # real brands that are also everyday words: true when our own list says so, but no proof when a chain's name merely has the word
 WEAK = set("נטו סושי שמיר פרג אדמה פוף וזלין קולון גפן תמר שדה מנה גרוס פרי מנורה גליל לקט אל שלווה פרנה פרוזן פנינה בייבי טהרה דפנה הימלאיה הדס סול אמול מחמאה "
            "מן פרו גלי אקסטרים עמק הבית גורמה קריסטל הפלא בלדי בלאדי פרש שורש קראנצ'י קראנץ' בלו לוטוס פיינט מרינה חושן ארומה ספיר אקסטרה סופט ורסאי סטייל "
@@ -27,7 +27,7 @@ WEAK = set("נטו סושי שמיר פרג אדמה פוף וזלין קולו�
            "פאן בזק אמרלד גריי מינוט סילבר וויט לונדון סוויט סובה דובאי ספארי סטון פרוטי נרקיס פיה זפיר משומשו פלא נעם נועם אור טל דור יעד מאסטר תירוש הדר "
            "לה דה פריים מיקסים סיטי נייס טיפוח חן מור שף ביתן זהב הזהב כפיר טעים טופ קינג מג'יק סמי הפי הוט יש קליר פמילי עלמה טעם ריו נור ליים שמש שקדיה שושן "
            "פרוטאין נוגט נקי נקה יורו גו פלאש סטאר בסט אחלה גביע מאגדת בוס שלי מוטי טומי מאיר דני נטלי דניאל לונה סבא צבר כרמל גולן יבנה נגב תבור יובל רותם".split())
-SPELL = {"אוסם": "אסם", "יוטבתה": "יטבתה", "עילית": "עלית", "וילי פוד": "ויליפוד", "וילפוד": "ויליפוד", "אחוה": "אחווה", "תפוציפס": "תפוצ'יפס", "ציטוס": "צ'יטוס",
+SPELL = {"קוטג תנובה": "תנובה", "קוטג' תנובה": "תנובה", "חלב תנובה": "תנובה", "אוסם": "אסם", "יוטבתה": "יטבתה", "עילית": "עלית", "וילי פוד": "ויליפוד", "וילפוד": "ויליפוד", "אחוה": "אחווה", "תפוציפס": "תפוצ'יפס", "ציטוס": "צ'יטוס",
          "פרי ניר": "פריניר", "פרי ניב": "פריניב", "ר.שמאי": "ר. שמאי", "ביטון יוחאי": "יוחאי ביטון", "מאסטרשף": "מאסטר שף", "מיימונס": "מימונס", "פנטה": "פאנטה",
          "פיוזטי": "פיוז טי", "גאטורייד": "גטורייד", "שימרית": "שמרית", "גלילנד": "ג'לילנד", "אלסבון": "אל סבון", "כייף": "כיף", "מאמא מיה": "מאמאמיה", "ממולדה": "מומולדה",
          "קיטקט": "קיט קט", "קיט קאט": "קיט קט", "קיטקאט": "קיט קט", "נסקפה": "נס קפה", "קרנצ'י": "קראנצ'י", "ואזלין": "וזלין", "ואניש": "וניש", "ווניש": "וניש", "ונייש": "וניש",
@@ -46,6 +46,35 @@ VSTOP = set("מהדרין בדץ בד ץ בדצ עדה חרדית כשר כשר�
             "מארז במארז אריזה אריזת חיסכון חסכון יח יחידות יחידה גרם גר ק ג קג קילו ליטר ל מ ל מל מיליליטר בקבוק בבקבוק פחית טרי טרייה טריים "
             "חדש חדשה מבצע אישי משפחתי גדול גדולה קטן קטנה בינוני מיני ענק ישראלי תוצרת הארץ פרוס פרוסות פרוסה שלם שלמה כ את של עם ו ב "
             "אורגני אורגנית אורגניים שומן מפוסטר מהומוגן הומוגני הומוגן מפוקח בפיקוח".split())
+
+
+# fresh fruit & veg: the same word in a jar, dried, stuffed or roasted is another product ("כרוב ממולא" isn't "כרוב")
+PROCESSED = re.compile(r"(?<!\S)ו?ב?(?:ממולא|מיובש|יבש|מוחמצ|מוחמץ|חמוצ|חמוץ|כבוש|מטוגנ|מטוגן|אפוי|אפויה|אפויים|צלוי|קלוי|מבושל|מרינדה|קוריאני|ווסבי|בטעמ|בטעם|צ'ילי|מתובל|מסוכר|קפוא|פרסי|משומר|מעושנ|מעושן|סלט|ריבת|מיצ|מיץ|ללא סוכר|פירה|צ'יפס)[א-ת]*")
+# "without": different goods, and what a shopper must not miss. The chains write it many ways and cut it often
+WITHOUT = (("ללא סוכר", r"(?:ללא|בלי|נטול)\s+(?:תוספת\s+)?סוכר|לל\"?ס|ל\"ס"), ("ללא גלוטן", r"(?:ללא|נטול)\s+גלוטן|לל\"?ג"),
+           ("ללא לקטוז", r"(?:ללא|נטול)\s+לקטוז"), ("דל לקטוז", r"(?:דל|מופחת)\s+לקטוז"), ("נטול קפאין", r"(?:ללא|נטול)\s+קפאין"),
+           ("ללא מלח", r"(?:ללא|נטול)\s+(?:תוספת\s+)?מלח|לל\"?מ"), ("ללא אבקה", r"(?:ללא|נטול)\s+אבקה"), ("ללא חמץ", r"(?:ללא|נטול)\s+חמץ"),
+           ("ללא אלכוהול", r"(?:ללא|נטול)\s+אלכוהול"), ("ללא בישום", r"(?:ללא|נטול)\s+(?:בישום|בושם)"), ("ללא שמן", r"(?:ללא|נטול)\s+(?:תוספת\s+)?שמן"))
+WITHOUT = [(k, re.compile(rf"(?<!\S)(?:{r})(?!\S)")) for k, r in WITHOUT]
+SKEL = lambda w: re.sub(r"[וי'\"]", "", w)              # "קפוצ'ינו" = "קפוצינו", "שווייצרי" = "שויצרי"
+
+
+def tidy(name, brand, common=()):
+    """one spelling of a word, once: "קוטג' 9% קוטג תנובה", "אייס קפוצ'ינו קפוצינו", "חיתולים טיטולים", "לחמניות כוסמין לחמנ" """
+    name = re.sub(r"(?<!\S)ללס(?!\S)", "ללא סוכר", name)
+    name = re.sub(r"(?<!\S)ללג(?!\S)", "ללא גלוטן", name)
+    bw = set(brand.split()) if brand else set()
+    ws, out = name.split(), []
+    cutb = len(ws) - len(brand.split()) if brand and name.endswith(" " + brand) else len(ws)
+    for i, w in enumerate(ws):
+        if i >= cutb: out.append(w); continue             # the brand itself is never touched
+        if len(w) > 3 and re.match("[א-ת]", w) and w not in bw:
+            if any(o != w and len(o) > 3 and (SKEL(o) == SKEL(w) and len(SKEL(w)) > 2 or w not in common and w[-1] != "י" and 0 < len(o) - len(w) <= 4 and len(w) >= 4 and o.startswith(w)) for o in out): continue
+        if w == "במשקל" and w in out: continue
+        if cutb < len(ws) and w in WEAK and w in bw and i and brand.split()[0] != w: continue         # "יוגורט פרו לימון דנונה פרו"
+        out.append(w)
+    if len(out) > 1 and out[0] == "חיתולים" and out[1] == "טיטולים": out = out[1:]
+    return re.sub(r"(בטעם) (ללא סוכר) (.+)$", r"\1 \3 \2", " ".join(out)) if not brand else re.sub(rf"(בטעם) (ללא סוכר) (.+?) ({re.escape(brand)})$", r"\1 \3 \2 \4", " ".join(out))
 
 
 def norm(s):
@@ -154,6 +183,8 @@ def build(names, groups, gname, VN, VM, VK, VD, PR, PCT_RE):
         if f" {brand} " not in f" {base} ": return f"{base}{ex} {brand}", ""
         rest, kind = cut(base, brand), " ".join(kind.split())
         rw = rest.split()
+        if rw and rw[0] in ("יוגורט", "גבינה", "גבינת", "קפיר", "לבנה") and kind.split()[:1] == ["חלב"] and base.startswith(brand + " "): return f"{rest}{ex} {brand}", base   # "צוריאל יוגורט עיזים" of kind "חלב עיזים"
+        if kind.endswith("בטעם") and base.startswith(brand + " "): return f"{kind} {' '.join(w for w in rw if not any(w[:4] == k[:4] for k in kind.split()))}{ex} {brand}", base
         if not base.startswith(brand + " ") and base != brand:
             if base.endswith(" " + brand): return f"{rest}{ex} {brand}", ""
             i = f" {base} ".split(f" {brand} ")[0].split()    # "שוקולד מילקה חלב", "קוטג' תנובה 9%" -> the brand goes last
@@ -175,6 +206,7 @@ def build(names, groups, gname, VN, VM, VK, VD, PR, PCT_RE):
     WORDF = Counter()
     for c in VN.values():
         for w in set(WORD.findall(norm(c.most_common(1)[0][0]))): WORDF[w] += 1
+    COMMON = {w for w, c in Counter(w for n, _, _ in PRO for w in set(n.split())).items() if c >= 8}     # whole words, not a word the chain cut short
     BW = {w for b in BR for w in b.split()} | {w for b in MC for w in b.split()}
 
     def special(v, base):                                     # what tells goods of one general name apart, in the chain's words
@@ -195,8 +227,9 @@ def build(names, groups, gname, VN, VM, VK, VD, PR, PCT_RE):
     for pid, vs in groups.items():
         dept = VD[pid].most_common(1)[0][0] if VD.get(pid) else -1
         if pid >= 2_000_000:                                  # fresh produce by its old name
-            G[pid] += vs; GN[pid] = gname[pid]; continue
-        base0 = gname[pid]
+            keep = [v for v in vs if not PROCESSED.search(norm(N(v)).replace(f" {gname[pid]} ", " "))]
+            st["processed_out"] += len(vs) - len(keep); G[pid] += keep; GN[pid] = gname[pid]; continue
+        base0 = re.sub(r"(?<!\S)(?<!בד\"ץ )בעלז(?!\S)", 'בד"ץ בעלז', gname[pid])
         kind, pbrand = (PRO[pid][1] if pid < 1_000_000 else ""), own(pid)
         if pbrand and PRO[pid][2] != pbrand and f" {PRO[pid][2]} " in f" {base0} ": base0 = f" {base0} ".replace(f" {PRO[pid][2]} ", f" {pbrand} ").strip()
         egg = pid >= 1_000_000
@@ -214,8 +247,14 @@ def build(names, groups, gname, VN, VM, VK, VD, PR, PCT_RE):
             if p and (many_p or (dept == 1 and "%" not in base and float(p) <= 60)):
                 base = " ".join(PCT_RE.sub("", base).split()); ex = f"{ex} {p}%".strip()
             if kg and many_k: ex = f"{ex} במשקל".strip()
+            t = norm(N(v)); has = f" {base} {ex} "
+            for lab, rx in WITHOUT:
+                if rx.search(t) and not rx.search(has.replace("ללס", "ללא סוכר")) and lab.split()[1] not in has: ex = f"{ex} {lab}".strip()
+            if "לקטוז" in base.split() and not re.search(r"(?:ללא|נטול|דל) לקטוז", base):      # "חלב לקטוז": which one — only when the chain says it
+                w = next((l for l, rx in WITHOUT if "לקטוז" in l and rx.search(t)), "")
+                if w: base = " ".join(base.replace("לקטוז", "").split()); ex = f"{ex} {w}".strip()
             nm, al = compose(base, kind, b, ex)
-            nm = " ".join(nm.split())
+            nm = tidy(" ".join(nm.split()), b, COMMON)
             q = pid if nm == base0 else 3_000_000 + fnv(nm) % 1_000_000
             while q in GN and GN[q] != nm: q += 1
             G[q].append(v); GN[q] = nm; VD.setdefault(q, VD.get(pid, Counter()))

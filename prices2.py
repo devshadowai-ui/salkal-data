@@ -127,7 +127,7 @@ def main():
                 pid = MK.get(k)
             if pid is None and g and P.GDEPT.get(g) == 0:     # fresh fruit & veg with no name of their own: the old produce name ("עגבניה", "מלפפון")
                 pid = "g:" + g
-            rows.append((vid, pid, p, name, weighted, (P.ci_text(it, "manufacturername") or "").strip()))
+            rows.append((vid, pid, p, name, weighted, (P.ci_text(it, "manufacturername") or P.ci_text(it, "manufacturename") or P.ci_text(it, "manufacturer") or "").strip()))
         return rows
 
     n_files = 0
@@ -220,7 +220,7 @@ def main():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
     body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0], st] + ([alias[pid]] if alias.get(pid) and alias[pid] != name else []) for name, dept, opts, pid, st in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
-    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), **n3["stats"], "off_dept": off_dept, "items": len(items),
+    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": sum(1 for v in VP if VM.get(v)), **n3["stats"], "off_dept": off_dept, "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
     open(f"{OUT}/no-brand.txt", "w", encoding="utf-8").write(n3["report"])     # left out of the search: no evidence whose product it is
