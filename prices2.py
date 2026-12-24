@@ -95,6 +95,7 @@ def main():
     VN = defaultdict(Counter)       # variant id -> raw names
     VP = {}                         # variant id -> display product
     VK = Counter()                  # variant id -> weighted votes
+    VM = defaultdict(Counter)       # variant id -> manufacturer as the chains write it
     VD = defaultdict(Counter)       # display product -> departments (from the old classifier, only to place it)
 
     def store_items(chain, sid, url):
@@ -126,7 +127,7 @@ def main():
                 pid = MK.get(k)
             if pid is None and g and P.GDEPT.get(g) == 0:     # fresh fruit & veg with no name of their own: the old produce name ("עגבניה", "מלפפון")
                 pid = "g:" + g
-            rows.append((vid, pid, p, name, weighted))
+            rows.append((vid, pid, p, name, weighted, (P.ci_text(it, "manufacturername") or "").strip()))
         return rows
 
     n_files = 0
@@ -142,8 +143,9 @@ def main():
                 if rows is None: continue
                 n_files += 1
                 i = sidx[(chain, int(sid))]
-                for vid, pid, p, name, w in rows:
+                for vid, pid, p, name, w, mf in rows:
                     PR[vid][i] = p; VN[vid][name] += 1
+                    if mf: VM[vid][mf] += 1
                     if w: VK[vid] += 1
                     if pid is not None:
                         VP[vid] = pid
@@ -164,6 +166,38 @@ def main():
             nm = egg_name(VN[vid].most_common(1)[0][0]); pid = 1_000_000 + fnv(nm) % 1_000_000    # stable id from the name
         groups[pid].append(vid); gname[pid] = nm
         VD.setdefault(pid, VD.get(VP[vid], Counter()))
+    # every brand its own product (Tal, 24 Dec): a name with no brand in it ("חלב") splits by the brand of each barcode —
+    # a known brand word in the chain's name first, else the manufacturer; the same brand from several suppliers stays one product
+    bcount = Counter(b for n, _, b in names["p"] if b and b in n and re.search(r"[א-ת]", b))   # brands as written in our own names
+    NOT_BRAND = {"פרה", "מעולה", "כיף", "אקס", "מיה", "טבעי", "אורגני", "קלאסי", "ביתי", "טרי", "מקורי"}   # brand words that are also plain words
+    BRANDS = sorted((b for b, c in bcount.items() if c >= 3 and len(b) >= 2 and b not in NOT_BRAND), key=len, reverse=True)
+    def mf_brand(m):
+        m = re.sub(r"[\"'״׳]|בע\s*מ|בעמ|בע\"מ|ltd\.?|מרכז שיתופי.*|תעשיות|מחלבות|מחלבת|ישראל|יבוא|ושיווק|שיווק|והפצה|הפצה|מזון|\(.*?\)|-", " ", m, flags=re.I)
+        w = m.split()
+        return " ".join(w[:2]) if w else ""
+    MFC = Counter()
+    for v, c in VM.items(): MFC[mf_brand(c.most_common(1)[0][0])] += 1
+    BAD_MF = {"", "כללי", "לא ידוע", "שונות", "שונים", "ללא", "אחר", "לא ידוע לא", "unknown", "none"}
+    def brand_of(v):
+        raw = " " + VN[v].most_common(1)[0][0] + " "
+        for b in BRANDS:
+            if f" {b} " in raw: return b
+        if VM.get(v):
+            b = mf_brand(VM[v].most_common(1)[0][0])
+            if b.lower() not in BAD_MF and MFC[b] >= 3 and re.search(r"[א-תa-zA-Z]", b): return b
+        return None
+    bsplit = 0
+    for pid in list(groups):
+        if pid >= 1_000_000 or names["p"][pid][2]: continue          # eggs / produce, or a name that already has its brand
+        parts = defaultdict(list)
+        for v in groups[pid]: parts[brand_of(v) if not v.startswith("n:") else None].append(v)
+        if len(parts) < 2 and None in parts: continue
+        base = gname[pid]; groups[pid] = []
+        for b, vs in parts.items():
+            nm = base if not b or b in base else f"{base} {b}"
+            if nm == base: groups[pid] += vs; continue
+            q = 3_000_000 + fnv(nm) % 1_000_000
+            groups[q] = groups.get(q, []) + vs; gname[q] = nm; VD.setdefault(q, VD.get(pid, Counter())); bsplit += 1
     # only 100% identical goods share a product (Tal, 24 Dec): weighed at the counter vs a closed pack, and a different
     # fat/alcohol percent in the chains' own names, become separate products ("גבינה צהובה עמק 15%", "... במשקל")
     split = 0
@@ -233,7 +267,7 @@ def main():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
     body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0]] for name, dept, opts, pid in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
-    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "split": split, "off_dept": off_dept, "items": len(items),
+    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps(stats, ensure_ascii=False), flush=True)
