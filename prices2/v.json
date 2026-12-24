@@ -1,1 +1,1 @@
-{"v": "2026-12-23 18:53 UTC", "files": 1275, "outliers_dropped": 2634, "variants": 202268, "named_variants": 52720, "brand_split": 1193, "split": 349, "off_dept": 2616, "items": 30819, "items_kb": 2390, "shards_mb": 40.0, "minutes": 37.3}
+{"v": "2026-12-23 18:53 UTC", "files": 1275, "outliers_dropped": 2634, "variants": 202268, "named_variants": 52720, "kind_split": 2284, "brand_split": 1269, "split": 325, "off_dept": 2702, "items": 32653, "items_kb": 2642, "shards_mb": 40.0, "minutes": 43.6}
