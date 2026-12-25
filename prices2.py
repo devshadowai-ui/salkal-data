@@ -5,7 +5,7 @@
 מוצר בלי שם בתצוגה לא מופיע בחיפוש, אבל נמצא בסריקה לפי ברקוד (שם הרשת + מחיר בכל סניף).
 
 פלט (תיקייה prices2/, שום קובץ של התהליך הישן לא נוגעים בו):
-  prices2/items.json      — רשימת החיפוש: [שם, מחלקה, מזהה, מספר אפשרויות, האפשרות הראשונה, כמה סניפים, השם הקצר לחיפוש (רק כשהוא שונה)] (בגודל עם כמה ברקודים — המחיר בסניף הוא הזול מביניהם)
+  prices2/items.json      — רשימת החיפוש: [שם, מחלקה, מזהה, מספר אפשרויות, האפשרות הראשונה, כמה סניפים, השם הקצר לחיפוש, המותג] (בגודל עם כמה ברקודים — המחיר בסניף הוא הזול מביניהם)
   prices2/o/<id%256>.json — האפשרויות (גדלים) של כל מוצר תצוגה; items.json עצמו קטן: [שם, מחלקה, מזהה, מספר אפשרויות, האפשרות הראשונה]
   prices2/b/<n>.json      — לכל מזהה גרסה: [שם אצל הרשת, [[מחיר באגורות, סניף ראשון, הפרש, הפרש...], ...]]   (n = fnv(מזהה) % 512;
                             הסניפים = אינדקסים ב-prices2/s.json; כל קבוצה = הסניפים עם אותו מחיר)
@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import prices as P          # only its readers/helpers; nothing in it is changed or re-written
 import extras
+import names3
 
 SHARDS = 512
 OUT = "prices2"
@@ -82,6 +83,27 @@ def drop_outliers(pr):
     return keep, len(pr) - len(keep)
 
 
+def by_unit(price, per, unit):
+    """price 5.90 at 2.36 for "100 גרם" -> "250 גרם": what the chain itself counts as the size"""
+    try: per = float(per)
+    except (TypeError, ValueError): return ""
+    m = re.match(r"\s*(?:ל\s*-?\s*)?(\d+(?:\.\d+)?)?\s*(\D+)", unit or "")
+    if per <= 0 or not m: return ""
+    u = m.group(2).strip().replace("״", '"')
+    k = "גרם" if u.startswith("גר") else 'מ"ל' if u.startswith(('מ"ל', "מל", "מיל")) else 'ק"ג' if u.startswith(('ק"ג', "קג", "קיל")) else "ליטר" if u.startswith("ל") else ""
+    n = price / per * float(m.group(1) or 1)
+    return f"{n:.4g} {k}" if k and n < 1e5 else ""
+
+
+def item_more(name, alias, brand):
+    """[the short name for the search, the brand] — only what is needed"""
+    a = alias if alias and alias != name else ""
+    b = brand if brand and f" {brand} " in f" {name} " and name != brand else ""
+    if not b: return [a] if a else []
+    t = names3.title(name, b)
+    return [a, b, t] if t != " ".join(f" {name} ".replace(f" {b} ", " ", 1).split()) else [a, b]      # the first line on the screen, when it isn't just the name without the brand
+
+
 def main():
     t0 = time.time()
     names = json.load(open("names2/products.json", encoding="utf-8"))
@@ -96,6 +118,10 @@ def main():
     VP = {}                         # variant id -> display product
     VK = Counter()                  # variant id -> weighted votes
     VM = defaultdict(Counter)       # variant id -> manufacturer as the chains write it
+    VQ = defaultdict(Counter)       # variant id -> (quantity, unit) as the chains publish them
+    VX = defaultdict(Counter)       # variant id -> the maker's own description of the item (a field of the law's files, apart from the till's name)
+    VC = defaultdict(lambda: defaultdict(set))   # variant id -> name -> chains that write it
+    VY, VU = defaultdict(Counter), defaultdict(Counter)   # country; size worked out from the price and the price per unit
     VD = defaultdict(Counter)       # display product -> departments (from the old classifier, only to place it)
 
     def store_items(chain, sid, url):
@@ -127,7 +153,10 @@ def main():
                 pid = MK.get(k)
             if pid is None and g and P.GDEPT.get(g) == 0:     # fresh fruit & veg with no name of their own: the old produce name ("עגבניה", "מלפפון")
                 pid = "g:" + g
-            rows.append((vid, pid, p, name, weighted, (P.ci_text(it, "manufacturername") or P.ci_text(it, "manufacturename") or P.ci_text(it, "manufacturer") or "").strip()))
+            rows.append((vid, pid, p, name, weighted, (P.ci_text(it, "manufacturername") or P.ci_text(it, "manufacturename") or P.ci_text(it, "manufacturer") or "").strip(),
+                         ((P.ci_text(it, "quantity") or "").strip(), (P.ci_text(it, "unitqty") or "").strip()),
+                         P.html.unescape(P.ci_text(it, "manufactureritemdescription") or P.ci_text(it, "manufactureitemdescription") or "").strip(),
+                         (P.ci_text(it, "manufacturecountry") or "").strip(), by_unit(p, P.ci_text(it, "unitofmeasureprice"), P.ci_text(it, "unitofmeasure"))))
         return rows
 
     n_files = 0
@@ -143,9 +172,14 @@ def main():
                 if rows is None: continue
                 n_files += 1
                 i = sidx[(chain, int(sid))]
-                for vid, pid, p, name, w, mf in rows:
+                for vid, pid, p, name, w, mf, qt, md, ctry, bu in rows:
                     PR[vid][i] = p; VN[vid][name] += 1
                     if mf: VM[vid][mf] += 1
+                    VC[vid][name].add(chain)
+                    if ctry: VY[vid][ctry] += 1
+                    if bu: VU[vid][bu] += 1
+                    if len(md) > 3 and md != name: VX[vid][md] += 1
+                    if qt[0] and qt[1]: VQ[vid][qt] += 1
                     if w: VK[vid] += 1
                     if pid is not None:
                         VP[vid] = pid
@@ -153,6 +187,7 @@ def main():
         print(f"{chain}: {len(todo)} branches", flush=True)
 
     # display products and their sizes
+    gname0 = {v: (names["p"][q][0] if not isinstance(q, str) else q[2:]) for v, q in VP.items()}     # the hand-written name it has now
     dropped = 0
     for vid in list(PR):
         PR[vid], d = drop_outliers(PR[vid]); dropped += d
@@ -167,7 +202,6 @@ def main():
         groups[pid].append(vid); gname[pid] = nm
         VD.setdefault(pid, VD.get(VP[vid], Counter()))
     # every name = product + what is special about it + brand, nothing of two brands together (names3.py — Tal, 24 Dec)
-    import names3
     groups, gname, alias, n3 = names3.build(names, groups, gname, VN, VM, VK, VD, PR, PCT_RE)
     for pid in [q for q in groups if not groups[q]]: groups.pop(pid)
     byname = {}                                               # the same name twice (produce + a named product, or after a split): one item
@@ -175,7 +209,7 @@ def main():
     for pid in groups: gname[pid] = ALIAS.get(gname[pid], gname[pid])
     spell = lambda n: re.sub(r"וו", "ו", re.sub(r"יי", "י", n))   # "עגבנייה" = "עגבניה"
     for pid in sorted(groups):
-        k = spell(gname[pid])
+        b = n3["brand"].get(pid); k = (" ".join(sorted(spell(names3.title(gname[pid], b)).split())), b)      # "משקה סויה אלפרו וניל" = "משקה סויה וניל אלפרו"
         if k in byname:
             groups[byname[k]] += groups.pop(pid); alias.setdefault(byname[k], alias.get(pid, ""))
         else: byname[k] = pid
@@ -187,12 +221,9 @@ def main():
         if dept != -1:                                    # a barcode the chains' names put in another department isn't this product (grape juice / Schweppes under grapes)
             keep = [v for v in vids if P.classify(P.tidy(VN[v].most_common(1)[0][0])) in (dept, -1)]
             off_dept += len(vids) - len(keep); vids = keep or vids
-        for v in vids:
-            raw = VN[v].most_common(1)[0][0]
-            kg = 1 if VK[v] * 2 > sum(VN[v].values()) else 0
-            lab = "לק\"ג" if kg else (size_of(raw) or plain(raw))     # no size in the chain's name: its own name, so the shopper sees what it is
-            o = sizes.setdefault(lab, [lab, kg, [], 0])
-            o[2].append(v); o[3] += len(PR[v])
+        sizes = names3.options(name, vids, VN, VK, VQ, PR, n3["wordf"], size_of, dept)
+        if "" in sizes and len(sizes) > 1:                # nothing known about it, beside options that say what they are
+            sizes["גודל לא צוין"] = ["גודל לא צוין"] + sizes.pop("")[1:]
         names3.packs(sizes, VN, PR, dept)                 # a bag and a carton of the same size aren't one thing
         opts = sorted(sizes.values(), key=lambda o: -o[3])  # most stocked size first
         tot = sum(o[3] for o in opts)
@@ -218,7 +249,7 @@ def main():
     for name, dept, opts, pid, _ in items: opt[pid % 256][pid] = opts
     for n, d in opt.items():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
-    body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0], st] + ([alias[pid]] if alias.get(pid) and alias[pid] != name else []) for name, dept, opts, pid, st in items]}, ensure_ascii=False, separators=(",", ":"))
+    body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0], st] + item_more(name, alias.get(pid), n3["brand"].get(pid)) for name, dept, opts, pid, st in items]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
     stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": sum(1 for v in VP if VM.get(v)), **n3["stats"], "off_dept": off_dept, "items": len(items),
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
@@ -226,6 +257,16 @@ def main():
     open(f"{OUT}/no-brand.txt", "w", encoding="utf-8").write(n3["report"])     # left out of the search: no evidence whose product it is
     if os.environ.get("SALKAL_MAKERS"):                       # trial runs only: the maker each chain wrote, to check the names by
         json.dump({v: c.most_common(3) for v, c in VM.items() if v in VP}, open(f"{OUT}/makers.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        # everything every chain publishes about a barcode, to work out offline exactly what it is:
+        # names [text, branches, chains], maker's description, maker, country, (quantity, unit), size worked out from price / price per unit, usual price, branches
+        ev = {}
+        for v in VN:
+            if v not in VP and (v.startswith("n:") or len(PR[v]) < 5): continue
+            ps = sorted(PR[v].values())
+            ev[v] = {"n": [[t, c, sorted(VC[v][t])] for t, c in VN[v].most_common(25)], "d": VX[v].most_common(8), "m": VM[v].most_common(6), "c": VY[v].most_common(2),
+                     "q": [[*q, c] for q, c in VQ[v].most_common(6)], "u": VU[v].most_common(4), "p": ps[len(ps) // 2] if ps else 0, "b": len(ps), "w": VK[v], "g": gname0.get(v, "")}
+        os.makedirs(f"{OUT}/raw", exist_ok=True)
+        for k in range(16): open(f"{OUT}/raw/{k}.json", "w", encoding="utf-8").write(json.dumps({v: x for v, x in ev.items() if fnv(v) % 16 == k}, ensure_ascii=False, separators=(",", ":")))
     print(json.dumps(stats, ensure_ascii=False), flush=True)
 
 
