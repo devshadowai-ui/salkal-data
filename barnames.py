@@ -8,6 +8,8 @@ so the app loads only what a search needs."""
 import json, re
 from collections import Counter, defaultdict
 
+import produce
+
 SIZED = re.compile(r"^\d|^לק\"ג$")
 
 
@@ -16,6 +18,15 @@ def fnv(s):
     for b in s.encode("utf-8"):
         h ^= b; h = (h * 0x01000193) & 0xffffffff
     return h
+
+
+def name_is_fresh(name):
+    return produce.name_of(name) is not None
+
+
+def tidy_own(raw):                  # the chain's own name, without kashrut marks, stars and loose brackets
+    s = re.sub(r"[)(]\s*ק\s*[)(]|\*|!", " ", raw)
+    return re.sub(r"\s+", " ", s).strip(" .-,")
 
 
 def low(vids, PR):
@@ -33,18 +44,72 @@ def words(t):                       # exactly as the app cuts them (n2Norm in ap
     return re.sub(r"\s+", " ", re.sub(r"[’”]", "", t)).strip().replace("יי", "י").replace("וו", "ו").split()
 
 
-def apply(items, PR, weighed, dept_of, NB):
+def mid(vids, PR):
+    p = sorted(x for v in vids for x in PR[v].values())
+    return p[len(p) // 2] if p else 0
+
+
+def greens(items, PR, wordings):
+    """fresh fruit and vegetables out of all the products -> ({name: {label: [label, kg, [ids]]}}, the ids taken)"""
+    got = defaultdict(list)
+    for name, dept, opts, pid, _ in items:
+        for lab, kg, vids in opts:
+            for v in vids:
+                if not PR.get(v): continue
+                if dept in (0, -1) or v.startswith("n:"):
+                    t = produce.fresh(v, wordings(v), lab, kg)
+                    if t: got[t].append((v, kg, lab))
+    out, taken = {}, set()
+    for t, l in got.items():
+        n = lambda q: sum(len(PR[v]) for v, k, _ in l if k == q)
+        main = 1 if n(1) >= n(0) else 0                       # the way it is mostly sold keeps the plain name (Tal: weighed and packed are two products)
+        for q in (0, 1):
+            part = [x for x in l if x[1] == q]
+            if not part: continue
+            sizes = {}
+            for v, _, lab in part:
+                lab = 'לק"ג' if q else lab if SIZED.match(lab) and produce.grams(lab) else "יחידה"
+                sizes.setdefault(lab, [lab, q, []])[2].append(v)
+            for o in sizes.values():                          # a price far from the usual one = something else under the same word
+                m = mid(o[2], PR); o[2] = [v for v in o[2] if m / 2.6 <= mid([v], PR) <= m * 2.6]
+            sizes = {k: o for k, o in sizes.items() if o[2]}
+            n_all = sum(len(PR[v]) for o in sizes.values() for v in o[2])      # an odd pack in a handful of branches is noise
+            sizes = {k: o for k, o in sizes.items() if sum(len(PR[v]) for v in o[2]) >= min(10, n_all * .5)}
+            if list(sizes) == ["יחידה"]: sizes["יחידה"][0] = ""            # the only way it is sold: nothing to say
+            if not sizes: continue
+            out[t if q == main else f"{t} במשקל" if q else f"{t} במארז"] = sizes
+            taken |= {v for o in sizes.values() for v in o[2]}
+    return out, taken
+
+
+def apply(items, PR, weighed, dept_of, NB, wordings):
     """items: [name, dept, [[label, kg, [barcodes]], ...], id, branches] -> (search rows, {id: options}, numbers)"""
-    use = {v for v in NB if PR.get(v) and v not in weighed}
-    was, old, rows, opt = {}, {}, [], {}
+    veg, taken = greens(items, PR, wordings)
+    use = {v for v in NB if PR.get(v) and v not in weighed and v not in taken}
+    was, old, rows, opt, loose = {}, {}, [], {}, defaultdict(list)
+    hidden = 0
     for name, dept, opts, pid, _ in items:
         keep = []
         for lab, kg, vids in opts:
             for v in vids:
                 if v in use: was[v] = dept
-            rest = [v for v in vids if v not in use]
+            rest = [v for v in vids if v not in use and v not in taken]
             if rest: keep.append([lab, kg, rest])
-        if keep: old[pid] = [name, dept, keep]
+        if keep and dept in (0, -1) and name_is_fresh(name):        # what is left under a fresh name isn't it (dried plums under "שזיף"): each goes by the chain's own name
+            for lab, kg, vids in keep:
+                for v in vids:
+                    w = wordings(v); own = tidy_own(max(w, key=lambda x: (w[x], len(x))))
+                    loose[own, kg].append(v)
+        elif keep: old[pid] = [name, dept, keep]
+    for (own, kg), vids in loose.items():
+        if own in veg or f"{own} במארז" in veg or f"{own} במשקל" in veg:                          # the same name at a far-off price: we can't say what it is, so it isn't offered
+            if not any(v[:10] in produce.NOT_FRESH or v in produce.NOT_FRESH for v in vids): hidden += len(vids); continue
+        if kg and (own, 0) in loose: own += " במשקל"
+        twin = next((p for p, o in old.items() if o[0] == own), None)
+        if twin is not None and not kg: old[twin][2].append(["גודל לא צוין", 0, vids]); continue
+        q = 8_000_000 + fnv(f"{own}|{kg}") % 1_000_000
+        while q in old: q += 1
+        old[q] = [own, 0, [['לק"ג' if kg else "גודל לא צוין", kg, vids]]]
     groups, full = defaultdict(list), {}
     for v in use:
         t, b = NB[v][:2]; full[v] = t if f" {b} " in f" {t} " else f"{t} {b}"
@@ -80,11 +145,35 @@ def apply(items, PR, weighed, dept_of, NB):
         rows.append([name, d.most_common(1)[0][0] if d else -1, pid, len(opts), opts[0][0] if SIZED.match(opts[0][0]) else "", sum(map(cnt, opts)),
                      "", brand, "" if plain == title else title, cheapest(opts, PR)])
     for pid, (name, dept, keep) in old.items():
-        keep.sort(key=lambda o: -cnt(o)); opt[pid] = keep
+        one = {}
+        for lab, kg, vs in keep: one.setdefault((lab, kg), [lab, kg, []])[2].extend(vs)
+        keep = sorted(one.values(), key=lambda o: -cnt(o)); opt[pid] = keep
         first = keep[0][0] if keep[0][1] or SIZED.match(keep[0][0]) else ""
         rows.append([name, dept, pid, len(keep), first, sum(map(cnt, keep)), "", "", "", cheapest(keep, PR)])
+    for name, sizes in veg.items():
+        opts = sorted(sizes.values(), key=lambda o: -cnt(o)); pid = 9_000_000 + fnv(name) % 1_000_000
+        while pid in ids or pid in opt: pid += 1
+        opt[pid] = opts; rows.append([name, 0, pid, len(opts), opts[0][0], sum(map(cnt, opts)), "", "", "", cheapest(opts, PR)])
+    green = {n for n in veg}
+    for r in rows:                                            # "פיוז טי אפרסק" isn't a fruit
+        if r[1] == 0 and r[0] not in green:
+            d = produce.dept(r[0], [v for o in opt[r[2]] for v in o[2]]); r[1] = d if d is not None else r[1]
+    # one name, one product
+    by = defaultdict(list)
+    for r in rows: by[r[0]].append(r)
+    for name, same_ in by.items():
+        if len(same_) < 2: continue
+        same_.sort(key=lambda r: -r[5]); big = same_[0]
+        for r in same_[1:]:
+            if all(o[1] for o in opt[r[2]]) and not any(o[1] for o in opt[big[2]]) and f"{name} במשקל" not in by: r[0] = f"{name} במשקל"; r[8] = ""; continue
+            one = {(o[0], o[1]): o for o in opt[big[2]]}
+            for lab, kg, vs in opt.pop(r[2]):
+                if lab == lab and not kg and not SIZED.match(lab) and "יחידה" in [o[0] for o in opt[big[2]]]: lab = "יחידה"
+                one.setdefault((lab, kg), [lab, kg, []])[2].extend(vs)
+            opt[big[2]] = sorted(one.values(), key=lambda o: -cnt(o)); big[3] = len(one); big[5] += r[5]; r[2] = None
+    rows = [r for r in rows if r[2] is not None]
     rows.sort(key=lambda r: -r[5])
-    return rows, opt, {"by_barcode": len(use), "new_products": len(groups), "old_products": len(old), "joined": joined}
+    return rows, opt, {"by_barcode": len(use), "new_products": len(groups), "old_products": len(old), "joined": joined, "greens": len(veg), "greens_ids": len(taken), "hidden": hidden}
 
 
 def search_files(rows):

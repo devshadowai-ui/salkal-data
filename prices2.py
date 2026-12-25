@@ -293,7 +293,7 @@ def main():
     # names by barcode: a barcode in names2/barcodes.json goes to its exact product (name + brand + size); the rest stay as they are
     NB = json.load(open("names2/barcodes.json", encoding="utf-8"))
     weighed = {v for v in NB if v in VN and VK[v] * 2 > sum(VN[v].values())}
-    rows, options, nb_stats = barnames.apply(items, PR, weighed, lambda v: P.classify(P.tidy(VN[v].most_common(1)[0][0])), NB)
+    rows, options, nb_stats = barnames.apply(items, PR, weighed, lambda v: P.classify(P.tidy(VN[v].most_common(1)[0][0])), NB, lambda v: VN[v])
 
     os.makedirs(f"{OUT}/b", exist_ok=True)
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
