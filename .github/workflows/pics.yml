@@ -1,0 +1,35 @@
+name: תמונות מוצרים (בדיקת כיסוי)
+
+# Reads the official nightly exports of Open Food Facts and says which of our barcodes have a photo there. Downloads no photos,
+# touches nothing the app reads. Runs only when pics/find.py or this file changes.
+on:
+  push:
+    branches: [new-process]
+    paths: ["pics/find.py", ".github/workflows/pics.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pics
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: new-process
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python pics/find.py
+      - name: save (pics/ only)
+        run: |
+          git config user.name "salkal-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add pics/off.json pics/report.txt
+          git diff --cached --quiet && exit 0
+          git commit -qm "pics: which products have a photo"
+          for i in 1 2 3; do git pull -q --rebase origin new-process && git push -q origin HEAD:new-process && exit 0; sleep 10; done; exit 1
