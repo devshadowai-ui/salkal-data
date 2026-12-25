@@ -261,12 +261,13 @@ def main():
         # names [text, branches, chains], maker's description, maker, country, (quantity, unit), size worked out from price / price per unit, usual price, branches
         ev = {}
         for v in VN:
-            if v not in VP and (v.startswith("n:") or len(PR[v]) < 5): continue
-            ps = sorted(PR[v].values())
+            if v not in VP and v.startswith("n:"): continue          # every real barcode, also the rare ones
+            ps = sorted(PR[v].values()); cp = defaultdict(list)      # the usual price in each chain: far apart = maybe not the same thing under one code
+            for i, p in PR[v].items(): cp[s["s"][i]["chain"]].append(p)
             ev[v] = {"n": [[t, c, sorted(VC[v][t])] for t, c in VN[v].most_common(25)], "d": VX[v].most_common(8), "m": VM[v].most_common(6), "c": VY[v].most_common(2),
-                     "q": [[*q, c] for q, c in VQ[v].most_common(6)], "u": VU[v].most_common(4), "p": ps[len(ps) // 2] if ps else 0, "b": len(ps), "w": VK[v], "g": gname0.get(v, "")}
+                     "q": [[*q, c] for q, c in VQ[v].most_common(6)], "u": VU[v].most_common(4), "p": ps[len(ps) // 2] if ps else 0, "b": len(ps), "cp": {c: sorted(x)[len(x) // 2] for c, x in cp.items()}, "w": VK[v], "g": gname0.get(v, "")}
         os.makedirs(f"{OUT}/raw", exist_ok=True)
-        for k in range(16): open(f"{OUT}/raw/{k}.json", "w", encoding="utf-8").write(json.dumps({v: x for v, x in ev.items() if fnv(v) % 16 == k}, ensure_ascii=False, separators=(",", ":")))
+        for k in range(32): open(f"{OUT}/raw/{k}.json", "w", encoding="utf-8").write(json.dumps({v: x for v, x in ev.items() if fnv(v) % 32 == k}, ensure_ascii=False, separators=(",", ":")))
     print(json.dumps(stats, ensure_ascii=False), flush=True)
 
 
