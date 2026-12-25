@@ -318,23 +318,45 @@ def learn(G, tr, read0):
 
 
 # --- which names are sure enough
-STR=re.compile(r"^[א-תA-Za-z0-9 '\"%+\-.,&×־()]+$")
+STR=re.compile(r"^[א-תA-Za-z0-9 '\"%+\-.,&×־()!/]+$")
 BC=re.compile(r"\d{7,14}$")
 MIN_CHAINS=5
-def nk(s):return ' '.join(sorted(re.sub(r"['\"]",'',s).split()))
+UNIT1=re.compile(r"(?<![א-ת])(?:ס\"מ|ע\"ב|עד\"ח|ח\"פ|ד\"ר|מ\"מ|ק\"ג|לל\"ג|לל\"ס|ב-\d|נ'|ר')(?![א-ת])")
+def tidy(t):
+    """the little things the reader leaves behind: "2ב" = "2 ב-1", a unit left alone, a word twice"""
+    t=re.sub(r"(?<![\d א-ת])(\d) ?ב ?-? ?1?(?![א-ת\d])",r"\1 ב-1",t) if re.match(r"\d ?ב",t) else re.sub(r" (\d) ?ב ?-? ?1?(?= |$)",r" \1 ב-1",t)
+    t=re.sub(r"(?: ס\"מ| מ\"מ| עד\"ח| כשל\"פ)(?= |$)","",t);t=re.sub(r" (?:קוטר|מידה|בגודל|גודל|עובי|מס'?|מספר)$","",t)
+    t=re.sub(r' סה"כ(?= |$)| צי$','',t)
+    t=t.replace("ע\"ב","על בסיס").replace("ח\"פ","חד פעמי").replace("לל\"ג","ללא גלוטן").replace("לל\"ס","ללא סוכר")
+    w=[]
+    for x in t.split():
+        if x not in w or re.match(r"\d",x):w.append(x)
+    return ' '.join(w)
 def doubt(k,r):
-    """'' = the name is sure; otherwise why not"""
-    t=r['t'].strip();w=t.split()
-    if r['n']<MIN_CHAINS:return 'few chains'
-    if not r['br']:return 'no brand'
-    if r['sc']<2:return 'size not sure'
-    if not STR.match(t) or re.search(r"[א-ת][A-Za-z]|(?<![א-ת])[א-ת](?![א-ת'\"])",t) or len(w)>9 or len(t)<3:return 'odd text'
+    """'' = the name can stand; otherwise why not"""
+    t=r['t'].strip();w=t.split();u=UNIT1.sub('',t)
+    if not STR.match(t) or re.search(r"[א-ת][A-Za-z]|[A-Za-z][א-ת]|(?<![א-ת'\"׳])[א-ת](?![א-ת'\"])",u) or len(w)>10 or len(t)<3:return 'odd text'
     if 'שלב' not in t and any('שלב' in x for x,_,_ in E[k]['n']):return 'stage not sure'
-    if len(re.findall('[A-Za-z]{2,}',t))>=3:return 'mostly foreign'
+    if len(re.findall('[A-Za-z]{2,}',t))>=4 or not re.search('[א-ת]{2}',t+r['br']):return 'mostly foreign'
     return ''
+def more_brand(k,r,BW):
+    """no brand found: the list of brands put together by hand (names2/brandwords.json)"""
+    al=[x for x,_,_ in E[k]['n']]+[x for x,_ in E[k].get('d',[])];mk=[m for m,_ in E[k].get('m',[])][:3]
+    txt=' '+' ¦ '.join(al)+' '
+    for step in('text','maker'):                            # what is written on the product first, then who makes it
+      for b,w,m in BW:
+        if step=='text' and w and re.search(w,txt) or step=='maker' and m and not any(b2!=b and len(b2)>3 and b2 in txt for b2 in BRANDS) and any(re.search(m,re.sub("[\"'״׳]",'',x)) for x in mk):
+            t=r['t']
+            if w:
+                t=re.sub(r'(?<![א-תA-Za-z])(?:'+w.replace('$','(?![א-ת])')+r')(?![א-תA-Za-z])',' ',t)
+            t=re.sub(r'(?<![א-תA-Za-z])'+re.escape(b)+r'(?![א-תA-Za-z])',' ',t)
+            if b=='תבליני טעם וריח':t=re.sub(r'(?<![א-ת])(?:ו?ריח|תבליני)(?![א-ת])',' ',t)
+            t=re.sub(r'\s+',' ',t).strip(' -')
+            return (t,b) if len(t)>2 else (r['t'],'')
+    return r['t'],''
 # brands the reader writes in another way than the names we already have
 BRAND_AS={"ארטיזנל":"אנג'ל ארטיזנל","סנדלפור":"סנט דלפור","יקבי כרמל":"כרמל","גי אנד":"גי אנד גי"}
-NOT_A_BRAND=set("נודלס איטריות מאפית XXL VISION נון טבעי".split())
+NOT_A_BRAND=set("נודלס איטריות מאפית XXL VISION נון טבעי פרי פרו טרו מנה תמי בלו לף סין P.C טיטניום מהודרים מאמא סאפה מדף חלב תות גדול ויט פרח אריסטו קריסטל שורש קשת הימלאיה".split())|{"פאד תאי","פריטי המותג","ווק","דרך הטבע"}
 def stems(t):
     s={sk(x) for x in re.sub(r"[\"'\-]",' ',t).split()}
     return frozenset(re.sub(r'(ימ|ות|ת|ה|מ|י)$','',x) if len(x)>3 else x for x in s if x)
@@ -356,7 +378,16 @@ def polish(k,t,br,sz):
         m=re.search(r' (?:זוג|שלישייה|רביעייה|חמישייה|שישייה|שמינייה|עשירייה|[\d.]+%)',t);t=t[:m.start()]+' '+w+t[m.start():] if m else t+' '+w
     g={(m.group(1),c) for x,h in al for m in re.finditer(r'שלב ?\+?([0-4])(?!\d)',x) for c in h};w={a for a,_ in g}
     if len(w)==1 and len(g)>=2 and 'שלב' not in t:t+=' שלב '+w.pop()          # the stage of a baby formula is never left out
-    if re.match('אשפה ',t):t='שקיות '+t
+    if re.match('אשפה |לצלייה|לבישול',t) and any('שקיות' in x for x,_ in al):t='שקיות '+t
+    if br=='תבליני טעם וריח':t=re.sub(r'(?<![א-ת])ב?מיכל ?(?:גדול|קטן)?','',t);t=re.sub(r'\s+',' ',t).strip().replace('תבלין תיבול','תיבול').replace('תערובת תיבול','תיבול') or t
+    if 'חלב' in t and 'ריבת' not in t and sum(len(h) for x,h in al if 'ריבת חלב' in x)>=max(2,.3*len(N)):t=re.sub(r'(?<!נטול )(?<![א-ת])(?:שוקולד )?חלב(?![א-ת])','ריבת חלב',t,count=1)
+    t=t.replace('מהמטבח אמא','מהמטבח של אמא')
+    if br=='רקיט בנקיזר' and re.search('ויט|VEET',' '.join(x for x,_ in al)):t,br=re.sub(r'(?<![א-ת])ויט ?','',t).strip(),'ויט'
+    if br in('האגיס','פמפרס','בייביסיטר') and re.search(r'מידה \d',t) and 'חיתול' not in t:t='חיתולים '+t
+    if br=='סלטי שמיר':t=re.sub(r'(?<![א-ת])(?:שמיר|גורמה) ?','',t).strip() or t
+    if br=="בן אנד ג'ריס":t=re.sub(r' ?(?<![א-ת])ג?ריס(?![א-ת])','',t)
+    if br=='יבנה':t=re.sub(r' ?(?<![א-ת])קבוצת(?![א-ת])','',t).strip()
+    if br=='נורד פורט':t=re.sub(r' ?(?<![א-ת])(?:נורד|פורט)(?![א-ת])','',t).strip()
     if 'קוליק' in t and 'בקבוק' not in t and any('בקבוק' in x for x,_ in al):t='בקבוק '+t
     if WEIGHT.search(sz) and THING.search(t):
         if 'n' not in size(v)[2]:sz=''
@@ -369,38 +400,49 @@ def said(k,br):
     b=nz(br)[:7];c={c for x,_,h in E[k]['n'] if b in nz(x) for c in h};return len(c)>=2 or any(b in nz(m) for m,_ in E[k].get('m',[]))
 
 
-def pick(ev,NB,auto,today,brands,min_branches=30):
-    """-> (new names {barcode: [name, brand, size, '', 0, date]}, the unclear ones [[barcode, reason, draft, brand, size, chains, branches, wordings]])"""
+def pick(ev,NB,auto,today,brands,BW=(),min_branches=30):
+    """-> (new names {barcode: [name, brand, size, '', 0, date]}, the unclear ones [[barcode, reason, draft, brand, size, chains, branches, wordings]])
+    sold in fewer than five chains: too little to learn from, the barcode keeps the name it has"""
     load(ev,brands)
     G={k:dict(t=x[0],br=x[1],size=x[2]) for k,x in NB.items() if x[4]==1 and k in E}
     if len(G)<500:return {},[]                              # too little to learn from tonight (a failed download): nothing new
     B0=split_brands([]);r0={k:list(read(k,B0,{})['keep']) for k in G};M=learn(G,list(G),r0)
-    known={**auto,**NB};good=Counter(x[1] for x in known.values());by=defaultdict(list)
+    known={**auto,**NB};by=defaultdict(list)
+    good=Counter(x[1] for x in known.values())
     for k,x in known.items():by[stems(x[0]+' '+x[1])].append(k)
-    new,todo={},[]
+    new,todo={},[];get=lambda x:known.get(x,new.get(x))
     cand=[k for k in E if k not in known and not k.startswith('n:') and BC.match(k)]
     for k in sorted(cand,key=lambda k:(-E[k]['b'],k)):
-        if len({c for _,_,ch in E[k]['n'] for c in ch})<MIN_CHAINS:continue
-        r=read(k,*M);r['br']=BRAND_AS.get(r['br'],r['br']);r['t'],r['br'],l=polish(k,r['t'].strip(),r['br'],r['size'])
-        if l!=r['size']:r['size']=l;r['sc']=0
-        if WEIGHT.search(r['size']) and 'n' not in size(E[k])[2] and size(E[k])[1]<3:r['sc']=1
-        why=doubt(k,r)
-        if not why and (r['br'] in NOT_A_BRAND or good[r['br']]<3 or r['br']=='XL' and 'אנרגיה' not in r['t']):why='brand not known yet'
+        if len({c for _,_,ch in E[k]['n'] for c in ch})<MIN_CHAINS or 'ביצים' in E[k]['n'][0][0]:continue      # eggs: the old rule names them by size (L / M)
+        r=read(k,*M);r['br']=BRAND_AS.get(r['br'],r['br'])
+        if r['br'] in NOT_A_BRAND or r['br'] and (good[r['br']]<3 or not said(k,r['br'])) or r['br']=='XL' and 'אנרגיה' not in r['t']:
+            if r['br'] and r['br'] not in r['t'] and any(r['br'] in x for x,_,_ in E[k]['n']):r['t']+=' '+r['br']      # not a brand we know: its word stays in the name
+            r['br']=''
+        if not r['br']:r['t'],r['br']=more_brand(k,r,BW)
+        r['t'],r['br'],l=polish(k,tidy(r['t'].strip()),r['br'],r['size'])
+        s=size(E[k])
+        if r['sc']<2 or WEIGHT.search(l) and 'n' not in s[2] and s[1]<3:l=''          # a size that isn't sure isn't said
+        r['size']=l;why=doubt(k,r)
         t,br=r['t'].strip(),r['br']
-        if not why and not said(k,br):why='brand not sure'
         if not why and any(f>=.5 and not stems(q.replace('_',' '))&(stems(t)|stems(br)) and re.search('[א-ת]{3}',q) for q,f in r['ks']):why='a word is missing'
         if not why:
-            tw=[x for x in by.get(stems(t+' '+br),()) if known.get(x,new.get(x))[1]==br]
+            tw=[x for x in by.get(stems(t+' '+br),()) if get(x)[1]==br]
             if tw:                                          # the same words as a product we have: written the same way ...
-                x=max(tw,key=lambda x:(known.get(x,new.get(x))[4],E[x]['b'] if x in E else 0));t=known.get(x,new.get(x))[0]
-                same=[x for x in tw if known.get(x,new.get(x))[2]==r['size'] and x in E]
-                for x in same:                              # ... and the same size too: only if the price and what the chains say agree
+                x=max(tw,key=lambda x:(get(x)[4],E[x]['b'] if x in E else 0));t=get(x)[0]
+                for x in tw:                                # ... and the same thing only if the price and what the chains say agree
+                    if x not in E or get(x)[2]!=l and br:continue
                     p,q=E[x]['p'],E[k]['p']
-                    if abs(p-q)>.12*max(p,q):why='like another product, other price';break
+                    if get(x)[2]==l and abs(p-q)>(.12 if br else .3)*max(p,q):why='like another product, other price';break
+                    if not br and maker(x)!=maker(k):why='like another product, other maker';break
                     a,b=main_words(r),main_words(read(x,*M))
                     if a-b or len(b-a)>1:why='like another product, other words';break
         if why:
-            if E[k]['b']>=min_branches:todo.append([k,why,t,br,r['size'],r['n'],E[k]['b'],[x[0] for x in sorted(E[k]['n'],key=lambda x:-len(x[2]))[:4]]])
+            if E[k]['b']>=min_branches:todo.append([k,why,t,br,l,r['n'],E[k]['b'],[x[0] for x in sorted(E[k]['n'],key=lambda x:-len(x[2]))[:4]]])
             continue
-        new[k]=[t,br,r['size'],'',0,today];by[stems(t+' '+br)].append(k)
+        new[k]=[t,br,l,'',0,today];by[stems(t+' '+br)].append(k)
     return new,todo
+def maker(k):
+    for m,_ in E[k].get('m',[]):
+        m=re.sub(r"[^א-תA-Za-z ]",'',m).strip()
+        if len(m)>2 and not re.match('לא ידוע|כללי|unknown',m,re.I):return m[:9]
+    return ''

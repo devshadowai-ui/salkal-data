@@ -8,7 +8,7 @@ so the app loads only what a search needs."""
 import json, re
 from collections import Counter, defaultdict
 
-import produce
+import cats, depts, ownnames, produce
 
 SIZED = re.compile(r"^\d|^לק\"ג$")
 
@@ -27,6 +27,18 @@ def name_is_fresh(name):
 def tidy_own(raw):                  # the chain's own name, without kashrut marks, stars and loose brackets
     s = re.sub(r"[)(]\s*ק\s*[)(]|\*|!", " ", raw)
     return re.sub(r"\s+", " ", s).strip(" .-,")
+
+
+CORP = re.compile(r"^(?!.*ב-\d)(?:.*[א-תA-Za-z][.,\\].*|(?:גרופ|סחר|תעשיות|חברה|ייצור|ושיווק|שיווק|אחזקות|פודס|פוד|משואות|קוסמטיקס|נייר|גורי|מוצרי|מפעלי|מפעל|יבוא|השקעות|אינטרנשיונל|קורפוריישן|קומפני|אגש|קריות|זול|SPA|SA|SARL|LTD|LIMITED|CO|INC|GROUP|FOODS?|PACK|INTERNATIONAL|INDUSTRY|INDUSTRIES|GMBH|IMPORT|TRADING|COMPANY|SHIJIAZHUANG|GAOCHENG|NINGBO|QINGDAO|YIWU|YIWA))$", re.I)
+
+
+def no_company(name, said):
+    """"ג'ל אלוורה סאסא קוסמטיקס" -> "ג'ל אלוורה": a company glued to the end of the name, that no chain writes on the product"""
+    w = re.sub(r"ר\. ?שמאי(?: ב)?$", "שמאי", name).split()
+    i = next((i for i in range(max(2, len(w) - 3), len(w)) if CORP.match(w[i]) and w[i].strip(".,") not in said), None)
+    if i is None: return " ".join(w)
+    if i > 2 and w[i - 1] not in said and not re.search(r"\d|%|^(?:זוג|.*ייה|ללא|עם|אורגני.*)$", w[i - 1]): i -= 1
+    return " ".join(w[:i])
 
 
 def low(vids, PR):
@@ -110,9 +122,18 @@ def apply(items, PR, weighed, dept_of, NB, wordings):
         q = 8_000_000 + fnv(f"{own}|{kg}") % 1_000_000
         while q in old: q += 1
         old[q] = [own, 0, [['לק"ג' if kg else "גודל לא צוין", kg, vids]]]
+    names = {o[0] for o in old.values()} | set(veg); cleaned = 0
+    for o in old.values():
+        for x in o[2]:                                        # no size on the option, though the chain's wording says one
+            if not x[1] and not SIZED.match(x[0]) and len(x[2]) == 1 and x[2][0] in ownnames.A.E:
+                l = ownnames.label(x[2][0]); x[0] = l if SIZED.match(l) else x[0]
+        n = ownnames.tidy_old(o[0])
+        if n != o[0] and n not in names: names.add(n); o[0] = n; cleaned += 1
+        n = no_company(o[0], " ".join(t for x in o[2] for v in x[2][:3] for t in wordings(v)))
+        if n != o[0] and n not in names: names.add(n); o[0] = n; cleaned += 1
     groups, full = defaultdict(list), {}
     for v in use:
-        t, b = NB[v][:2]; full[v] = t if f" {b} " in f" {t} " else f"{t} {b}"
+        t, b = NB[v][:2]; full[v] = t if not b or f" {b} " in f" {t} " else f"{t} {b}"
         groups[" ".join(sorted(full[v].split()))].append(v)
     same = defaultdict(list)
     for pid, o in old.items(): same[" ".join(sorted(o[0].split()))].append(pid)
@@ -125,6 +146,7 @@ def apply(items, PR, weighed, dept_of, NB, wordings):
         for v in vids: sizes.setdefault(NB[v][2], [NB[v][2], 0, []])[2].append(v)
         d = Counter(was[v] for v in vids if was.get(v, -1) != -1)
         for p in same.get(key, ()):
+            if p >= 8_000_000_000: continue                   # came in tonight by its own text: joined below, only if the price agrees
             if any(o[1] for o in old[p][2]): continue         # sold by weight: another thing
             # barcodes the file doesn't cover, already under the very same name: one product, not two
             for lab, _, vs in old.pop(p)[2]:
@@ -141,7 +163,7 @@ def apply(items, PR, weighed, dept_of, NB, wordings):
         for v in vids if not d else ():
             x = dept_of(v)
             if x != -1: d[x] += 1
-        plain = " ".join(f" {name} ".replace(f" {brand} ", " ", 1).split()) if name != brand else name
+        plain = " ".join(f" {name} ".replace(f" {brand} ", " ", 1).split()) if brand and name != brand else name
         rows.append([name, d.most_common(1)[0][0] if d else -1, pid, len(opts), opts[0][0] if SIZED.match(opts[0][0]) else "", sum(map(cnt, opts)),
                      "", brand, "" if plain == title else title, cheapest(opts, PR)])
     for pid, (name, dept, keep) in old.items():
@@ -158,8 +180,9 @@ def apply(items, PR, weighed, dept_of, NB, wordings):
     for r in rows:                                            # "פיוז טי אפרסק" isn't a fruit
         if r[1] == 0 and r[0] not in green:
             d = produce.dept(r[0], [v for o in opt[r[2]] for v in o[2]]); r[1] = d if d is not None else r[1]
+    d_stats = depts.fix(rows, green); d_stats["new_depts"] = cats.fix(rows, opt)
     # one name, one product
-    by = defaultdict(list)
+    by, apart = defaultdict(list), 0
     for r in rows: by[r[0]].append(r)
     for name, same_ in by.items():
         if len(same_) < 2: continue
@@ -167,17 +190,22 @@ def apply(items, PR, weighed, dept_of, NB, wordings):
         for r in same_[1:]:
             if all(o[1] for o in opt[r[2]]) and not any(o[1] for o in opt[big[2]]) and f"{name} במשקל" not in by: r[0] = f"{name} במשקל"; r[8] = ""; continue
             one = {(o[0], o[1]): o for o in opt[big[2]]}
+            own = r[2] >= 8_000_000_000 or big[2] >= 8_000_000_000
             for lab, kg, vs in opt.pop(r[2]):
+                if own:                                       # the same words from one chain's text: the same thing only with a size and a price that fit
+                    y = one.get((lab, kg))
+                    if not SIZED.match(lab) or y and abs(mid(y[2], PR) - mid(vs, PR)) > .35 * max(mid(y[2], PR), mid(vs, PR)): apart += len(vs); continue
                 if lab == lab and not kg and not SIZED.match(lab) and "יחידה" in [o[0] for o in opt[big[2]]]: lab = "יחידה"
                 one.setdefault((lab, kg), [lab, kg, []])[2].extend(vs)
             opt[big[2]] = sorted(one.values(), key=lambda o: -cnt(o)); big[3] = len(one); big[5] += r[5]; r[2] = None
-    rows = [r for r in rows if r[2] is not None]
+    rows = [r for r in rows if r[2] is not None and ("סושי" in r[0] or not ownnames.TOBACCO.search(r[0]))]         # nothing for smoking
+    for p in set(opt) - {r[2] for r in rows}: opt.pop(p)
     rows.sort(key=lambda r: -r[5])
-    return rows, opt, {"by_barcode": len(use), "new_products": len(groups), "old_products": len(old), "joined": joined, "greens": len(veg), "greens_ids": len(taken), "hidden": hidden}
+    return rows, opt, {"by_barcode": len(use), "new_products": len(groups), "old_products": len(old), "joined": joined, "greens": len(veg), "greens_ids": len(taken), "hidden": hidden, "cleaned": cleaned, "apart": apart, **d_stats}
 
 
 def search_files(rows):
     q = defaultdict(dict)
     for r in rows:
-        for w in words(r[0] + " " + (r[8] if len(r) > 8 else "")): q[fnv(w[:2]) % 512][r[2]] = r
+        for w in words(r[0] + " " + (r[8] if len(r) > 8 else "") + (" " + re.sub(" ו", " ", cats.NAMES[r[1] - cats.FIRST]) if r[1] >= cats.FIRST else "")): q[fnv(w[:2]) % 512][r[2]] = r
     return {n: list(q[n].values()) if n in q else [] for n in range(512)}

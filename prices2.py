@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 import prices as P          # only its readers/helpers; nothing in it is changed or re-written
 import extras
 import autonames      # new barcodes get their name by themselves (names2/auto.json)
+import ownnames       # a proper name from the chain's own text, for what is sold in few chains
 import barnames       # names by barcode (names2/barcodes.json)
 
 SHARDS = 512
@@ -329,15 +330,27 @@ def main():
             ps = sorted(PR[v].values())
             ev[v] = {"n": [[t, c, sorted(VC[v][t])] for t, c in VN[v].most_common(25)], "d": VX[v].most_common(8), "m": VM[v].most_common(6),
                      "q": [[*q, c] for q, c in VQ[v].most_common(6)], "u": VU[v].most_common(4), "p": ps[len(ps) // 2] if ps else 0, "b": len(ps)}
-        new, todo = autonames.pick(ev, NB, auto, time.strftime("%Y-%m-%d"), json.load(open("names2/brands.json", encoding="utf-8")))
+        new, todo = autonames.pick(ev, NB, auto, time.strftime("%Y-%m-%d"), json.load(open("names2/brands.json", encoding="utf-8")), json.load(open("names2/brandwords.json", encoding="utf-8")))
         auto.update(new)
         json.dump(auto, open("names2/auto.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         if todo: open("names2/todo.json", "w", encoding="utf-8").write("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in todo) + "\n]\n")
         auto_stats = {"auto_names": len(auto), "auto_new": len(new), "auto_todo": len(todo)}
-        del ev
     except Exception as e:                                   # names are a bonus: the prices go out also without tonight's new ones
         print("autonames failed:", repr(e)[:300], flush=True); auto_stats = {"auto_error": repr(e)[:200]}
     NB = {**auto, **NB}
+    # every other barcode sold in 5+ branches that gets a proper name comes in too (Tal, 25 Dec)
+    try:
+        ownnames.learn(autonames.E)
+        chain_n = Counter(st["chain"] for st in s["s"]); have = {v for x in items for o in x[2] for v in o[2]}
+        dept1 = lambda v: P.classify(P.tidy(VN[v].most_common(1)[0][0]))
+        for v in NB:                                          # named, but in no product until now
+            if v in VN and v not in have and PR.get(v) and VK[v] * 2 <= sum(VN[v].values()): have.add(v); items.append([NB[v][0], dept1(v), [["", 0, [v]]], 7_000_000_000 + fnv(v) % 900_000_000, len(PR[v])])
+        extra, unnamed = ownnames.more({v: p for v, p in PR.items() if VK[v] * 2 <= sum(VN[v].values())}, have, lambda i: s["s"][i]["chain"], chain_n, lambda v: autonames.E[v]["p"], dept1)
+        for t, d, opts, n in extra:
+            q = 8_000_000_000 + fnv(t); items.append([t, d, opts, q, n])
+        auto_stats.update(own_names=len(extra), own_unnamed=unnamed)
+    except Exception as e:
+        print("ownnames failed:", repr(e)[:300], flush=True); auto_stats["own_error"] = repr(e)[:200]
     weighed = {v for v in NB if v in VN and VK[v] * 2 > sum(VN[v].values())}
     rows, options, nb_stats = barnames.apply(items, PR, weighed, lambda v: P.classify(P.tidy(VN[v].most_common(1)[0][0])), NB, lambda v: VN[v])
 
@@ -357,7 +370,7 @@ def main():
     for pid, opts in options.items(): opt[pid % 256][pid] = opts
     for n, d in opt.items():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
-    body = json.dumps({"v": ver, "p": rows}, ensure_ascii=False, separators=(",", ":"))
+    body = json.dumps({"v": ver, "p": [r for r in rows if r[5] >= 10]}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
     os.makedirs(f"{OUT}/q", exist_ok=True)                    # the same rows, by the first two letters of their words (what the app loads for a search)
     for n, rs in barnames.search_files(rows).items():
