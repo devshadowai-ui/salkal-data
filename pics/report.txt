@@ -1,0 +1,39 @@
+food: 4984087 products read, 18710 are ours
+beauty: 84901 products read, 748 are ours
+products: 52438 products read, 375 are ours
+pets: 16539 products read, 115 are ours
+barcodes with a photo: 14515 of 84133
+products with a photo: 13349 of 74030
+by shelf: 31.9%
+top 300: 64%
+top 1000: 62%
+top 3000: 50%
+top 5000: 41%
+top 10000: 31%
+dept -1: 7 of 12 (58%)
+dept 0: 16 of 212 (8%)
+dept 1: 437 of 875 (50%)
+dept 2: 65 of 261 (25%)
+dept 3: 197 of 510 (39%)
+dept 4: 118 of 321 (37%)
+dept 5: 112 of 461 (24%)
+dept 6: 361 of 1145 (32%)
+dept 7: 285 of 879 (32%)
+dept 8: 100 of 209 (48%)
+dept 9: 57 of 226 (25%)
+dept 10: 653 of 1376 (47%)
+dept 11: 434 of 1224 (35%)
+dept 12: 64 of 887 (7%)
+dept 13: 153 of 900 (17%)
+dept 14: 21 of 185 (11%)
+dept 15: 15 of 66 (23%)
+dept 16: 15 of 224 (7%)
+dept 17: 0 of 3 (0%)
+dept 18: 0 of 4 (0%)
+dept 19: 0 of 9 (0%)
+dept 20: 0 of 1 (0%)
+dept 21: 0 of 1 (0%)
+dept 22: 0 of 2 (0%)
+dept 23: 0 of 5 (0%)
+dept 25: 0 of 1 (0%)
+dept 26: 0 of 1 (0%)
