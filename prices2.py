@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import prices as P          # only its readers/helpers; nothing in it is changed or re-written
 import extras
+import barnames       # names by barcode (names2/barcodes.json)
 
 SHARDS = 512
 OUT = "prices2"
@@ -289,6 +290,11 @@ def main():
     items.sort(key=lambda x: -x[4])
     items = [x[:5] for x in items]
 
+    # names by barcode: a barcode in names2/barcodes.json goes to its exact product (name + brand + size); the rest stay as they are
+    NB = json.load(open("names2/barcodes.json", encoding="utf-8"))
+    weighed = {v for v in NB if v in VN and VK[v] * 2 > sum(VN[v].values())}
+    rows, options, nb_stats = barnames.apply(items, PR, weighed, lambda v: P.classify(P.tidy(VN[v].most_common(1)[0][0])), NB)
+
     os.makedirs(f"{OUT}/b", exist_ok=True)
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
     shards = defaultdict(dict)
@@ -302,12 +308,15 @@ def main():
     os.makedirs(f"{OUT}/o", exist_ok=True)
     for f in os.listdir(f"{OUT}/o"): os.remove(os.path.join(f"{OUT}/o", f))
     opt = defaultdict(dict)
-    for name, dept, opts, pid, _ in items: opt[pid % 256][pid] = opts
+    for pid, opts in options.items(): opt[pid % 256][pid] = opts
     for n, d in opt.items():
         open(f"{OUT}/o/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": d}, ensure_ascii=False, separators=(",", ":")))
-    body = json.dumps({"v": ver, "p": [[name, dept, pid, len(opts), opts[0][0], st] for name, dept, opts, pid, st in items]}, ensure_ascii=False, separators=(",", ":"))
+    body = json.dumps({"v": ver, "p": rows}, ensure_ascii=False, separators=(",", ":"))
     open(f"{OUT}/items.json", "w", encoding="utf-8").write(body)
-    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": len(VM), "mf_top": [m for m, _ in MFC.most_common(15)], "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(items),
+    os.makedirs(f"{OUT}/q", exist_ok=True)                    # the same rows, by the first two letters of their words (what the app loads for a search)
+    for n, rs in barnames.search_files(rows).items():
+        open(f"{OUT}/q/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": rs}, ensure_ascii=False, separators=(",", ":")))
+    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": len(VM), "mf_top": [m for m, _ in MFC.most_common(15)], "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(rows), **nb_stats,
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps(stats, ensure_ascii=False), flush=True)
