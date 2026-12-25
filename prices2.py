@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import prices as P          # only its readers/helpers; nothing in it is changed or re-written
 import extras
+import autonames      # new barcodes get their name by themselves (names2/auto.json)
 import barnames       # names by barcode (names2/barcodes.json)
 
 SHARDS = 512
@@ -83,6 +84,18 @@ def drop_outliers(pr):
     return keep, len(pr) - len(keep)
 
 
+def by_unit(price, per, unit):
+    """price 5.90 at 2.36 for "100 גרם" -> "250 גרם": what the chain itself counts as the size"""
+    try: per = float(per)
+    except (TypeError, ValueError): return ""
+    m = re.match(r"\s*(?:ל\s*-?\s*)?(\d+(?:\.\d+)?)?\s*(\D+)", unit or "")
+    if per <= 0 or not m: return ""
+    u = m.group(2).strip().replace("״", '"')
+    k = "גרם" if u.startswith("גר") else 'מ"ל' if u.startswith(('מ"ל', "מל", "מיל")) else 'ק"ג' if u.startswith(('ק"ג', "קג", "קיל")) else "ליטר" if u.startswith("ל") else ""
+    n = price / per * float(m.group(1) or 1)
+    return f"{n:.4g} {k}" if k and n < 1e5 else ""
+
+
 def main():
     t0 = time.time()
     names = json.load(open("names2/products.json", encoding="utf-8"))
@@ -98,6 +111,11 @@ def main():
     VK = Counter()                  # variant id -> weighted votes
     VM = defaultdict(Counter)       # variant id -> manufacturer as the chains write it
     VD = defaultdict(Counter)       # display product -> departments (from the old classifier, only to place it)
+
+    VQ = defaultdict(Counter)       # variant id -> (quantity, unit) as the chains publish them
+    VX = defaultdict(Counter)       # variant id -> the maker's own description of the item (a field of the law's files, apart from the till's name)
+    VC = defaultdict(lambda: defaultdict(set))   # variant id -> name -> chains that write it
+    VU = defaultdict(Counter)       # size worked out from the price and the price per unit
 
     def store_items(chain, sid, url):
         root = P.parse_xml(P.get(url).content)
@@ -128,7 +146,10 @@ def main():
                 pid = MK.get(k)
             if pid is None and g and P.GDEPT.get(g) == 0:     # fresh fruit & veg with no name of their own: the old produce name ("עגבניה", "מלפפון")
                 pid = "g:" + g
-            rows.append((vid, pid, p, name, weighted, (P.ci_text(it, "manufacturername") or P.ci_text(it, "manufacturename") or P.ci_text(it, "manufacturer") or "").strip()))
+            rows.append((vid, pid, p, name, weighted, (P.ci_text(it, "manufacturername") or P.ci_text(it, "manufacturename") or P.ci_text(it, "manufacturer") or "").strip(),
+                         ((P.ci_text(it, "quantity") or "").strip(), (P.ci_text(it, "unitqty") or "").strip()),
+                         P.html.unescape(P.ci_text(it, "manufactureritemdescription") or P.ci_text(it, "manufactureitemdescription") or "").strip(),
+                         by_unit(p, P.ci_text(it, "unitofmeasureprice"), P.ci_text(it, "unitofmeasure"))))
         return rows
 
     n_files = 0
@@ -144,9 +165,14 @@ def main():
                 if rows is None: continue
                 n_files += 1
                 i = sidx[(chain, int(sid))]
-                for vid, pid, p, name, w, mf in rows:
+                for vid, pid, p, name, w, mf, qty, desc, per in rows:
                     PR[vid][i] = p; VN[vid][name] += 1
                     if mf: VM[vid][mf] += 1
+                    if not vid.startswith("n:"):
+                        VC[vid][name].add(chain)
+                        if qty[0]: VQ[vid][qty] += 1
+                        if desc and desc != name: VX[vid][desc] += 1
+                        if per: VU[vid][per] += 1
                     if w: VK[vid] += 1
                     if pid is not None:
                         VP[vid] = pid
@@ -292,6 +318,26 @@ def main():
 
     # names by barcode: a barcode in names2/barcodes.json goes to its exact product (name + brand + size); the rest stay as they are
     NB = json.load(open("names2/barcodes.json", encoding="utf-8"))
+    # new barcodes: a name by themselves, when it is sure. Given once, it stays; the unclear ones are listed apart and keep the name they have
+    auto = {}
+    try:
+        try: auto = json.load(open("names2/auto.json", encoding="utf-8"))
+        except FileNotFoundError: pass
+        ev = {}
+        for v in VC:
+            if VK[v] * 2 > sum(VN[v].values()): continue
+            ps = sorted(PR[v].values())
+            ev[v] = {"n": [[t, c, sorted(VC[v][t])] for t, c in VN[v].most_common(25)], "d": VX[v].most_common(8), "m": VM[v].most_common(6),
+                     "q": [[*q, c] for q, c in VQ[v].most_common(6)], "u": VU[v].most_common(4), "p": ps[len(ps) // 2] if ps else 0, "b": len(ps)}
+        new, todo = autonames.pick(ev, NB, auto, time.strftime("%Y-%m-%d"), json.load(open("names2/brands.json", encoding="utf-8")))
+        auto.update(new)
+        json.dump(auto, open("names2/auto.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        if todo: open("names2/todo.json", "w", encoding="utf-8").write("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in todo) + "\n]\n")
+        auto_stats = {"auto_names": len(auto), "auto_new": len(new), "auto_todo": len(todo)}
+        del ev
+    except Exception as e:                                   # names are a bonus: the prices go out also without tonight's new ones
+        print("autonames failed:", repr(e)[:300], flush=True); auto_stats = {"auto_error": repr(e)[:200]}
+    NB = {**auto, **NB}
     weighed = {v for v in NB if v in VN and VK[v] * 2 > sum(VN[v].values())}
     rows, options, nb_stats = barnames.apply(items, PR, weighed, lambda v: P.classify(P.tidy(VN[v].most_common(1)[0][0])), NB, lambda v: VN[v])
 
@@ -316,7 +362,7 @@ def main():
     os.makedirs(f"{OUT}/q", exist_ok=True)                    # the same rows, by the first two letters of their words (what the app loads for a search)
     for n, rs in barnames.search_files(rows).items():
         open(f"{OUT}/q/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": rs}, ensure_ascii=False, separators=(",", ":")))
-    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": len(VM), "mf_top": [m for m, _ in MFC.most_common(15)], "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(rows), **nb_stats,
+    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": len(VM), "mf_top": [m for m, _ in MFC.most_common(15)], "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(rows), **nb_stats, **auto_stats,
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps(stats, ensure_ascii=False), flush=True)

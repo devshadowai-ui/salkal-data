@@ -47,6 +47,7 @@ jobs:
           rm -rf dumps-il dumps logging.log *_cookies.txt
           git checkout -- prices/s.json || true
           git add prices2
+          git add names2                    # auto.json / todo.json: the new names and what is still unclear
           git diff --cached --quiet || git commit -m "new process: prices2 $(date -u +%F)"
           git pull --rebase --autostash -X theirs origin new-process || true
           git push origin HEAD:new-process
