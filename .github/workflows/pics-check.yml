@@ -1,0 +1,56 @@
+name: תמונות מוצרים (בדיקת איכות)
+
+# Goes over every product photo we found (pics/want.json): measures it, cuts it out on white, keeps a small copy.
+# The result goes to a branch of its own, "pics". Prices, names and the app's data are not touched.
+on:
+  push:
+    branches: [new-process]
+    paths: ["pics/check.py", "pics/want.json", ".github/workflows/pics-check.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pics-check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: new-process, sparse-checkout: pics}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q "rembg[cpu]" opencv-python-headless
+      - run: python pics/check.py run ${{ matrix.n }} 10 out
+      - uses: actions/upload-artifact@v4
+        with: {name: "pics-${{ matrix.n }}", path: out, retention-days: 5}
+  join:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: new-process, sparse-checkout: pics}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q numpy opencv-python-headless pillow
+      - uses: actions/download-artifact@v4
+        with: {pattern: "pics-*", merge-multiple: true, path: out}
+      - run: python pics/check.py join out
+      - name: save (branch pics only)
+        run: |
+          cd out
+          git init -q -b pics
+          git config user.name "salkal-bot"
+          git config user.email "bot@users.noreply.github.com"
+          rm -rf m
+          printf 'Product photos from Open Food Facts (openfoodfacts.org) and its sister sites, by their contributors, CC BY-SA 3.0.\nChanged here: cut out, resized, white background. Shared under the same licence.\n' > LICENSE.txt
+          git add -A && git commit -qm "product photos, checked"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pics
