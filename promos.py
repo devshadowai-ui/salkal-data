@@ -104,6 +104,27 @@ def reg_price(chain, codes):
     return v[len(v) // 2] if v else 0
 
 SHOWN = set()
+BC_MAX = 400      # a deal on more products than this ("5% on everything") says nothing about one product
+BC_FILES = 512
+
+def write_codes(by_code, fresh):
+    """promos/b/<fnv(barcode) % 512>.json = {barcode: {chain hash: [deal ids]}}: which deals a product is in, by its barcode.
+    by_code: tonight's; fresh = the chains that were renewed tonight. A chain that kept its previous deals keeps its previous barcodes too."""
+    old = {}
+    for f in glob.glob("promos/b/*.json"):
+        try:
+            for bc, m in json.load(open(f, encoding="utf-8")).items():
+                m = {c: ids for c, ids in m.items() if c not in fresh and os.path.exists(f"promos/p/{c}.json")}
+                if m: old[bc] = m
+        except Exception: pass
+    for bc, m in by_code.items():
+        for c, ids in m.items(): old.setdefault(bc, {})[c] = sorted(ids)
+    os.makedirs("promos/b", exist_ok=True); shard = {}
+    for bc, m in old.items(): shard.setdefault(int(fnv(bc), 16) % BC_FILES, {})[bc] = m
+    for n in range(BC_FILES):
+        json.dump(dict(sorted(shard.get(n, {}).items())), open(f"promos/b/{n}.json", "w", encoding="utf-8"), separators=(",", ":"))
+    return len(old)
+
 def _field(el, tag):
     """a promotion's field: its own child first, else the first one anywhere inside it (some chains nest them)"""
     v = ci_text(el, tag)
@@ -164,7 +185,7 @@ def promos_of(url, session, chain=""):
         pid = _field(pr, "promotionid") or fnv(desc)
         rec = [desc[:90], deal, club, end.isoformat() if end else "", start.isoformat() if start else "", dept, name[:70], len(codes)]
         if cond: rec.append(cond)
-        out.append((pid, rec))
+        out.append((pid, rec, codes if len(set(codes)) <= BC_MAX else []))
     return out
 
 
@@ -190,13 +211,13 @@ def main():
     if "שופרסל" not in local: sources.append(("שופרסל", shufersal_links))
     sources += [(c, (lambda u=u, p=p: cerberus_links(u, p))) for c, (u, p) in CERB_CHAINS.items() if c not in local]
     os.makedirs("promos/p", exist_ok=True); os.makedirs("promos/s", exist_ok=True)
-    new_files = set()
+    new_files = set(); by_code, fresh = {}, set()
     for chain, fn in sources:
         if time.time() - t0 > BUDGET: report.append(f"⏱️ {chain}: לא הספיק"); continue
         try:
             links, sess = fn()
             files = {sid: u for sid, u in latest_by_store(links).items() if (chain, sid) in wanted}
-            allp, per_store = {}, {}
+            allp, per_store, codes_of = {}, {}, {}
             def work(item):
                 sid, url = item
                 if time.time() - t0 > BUDGET: return sid, None
@@ -206,9 +227,9 @@ def main():
                 for sid, res in ex.map(work, files.items()):
                     if not res: continue
                     ids = []
-                    for pid, row in res[:MAX_PER_STORE]:
+                    for pid, row, cs in res[:MAX_PER_STORE]:
                         k = pid if allp.get(pid, row) == row else pid + "_" + fnv(row[0])
-                        allp[k] = row; ids.append(k)
+                        allp[k] = row; ids.append(k); codes_of.setdefault(k, set()).update(cs)
                     per_store[sid] = ids
             if not per_store:
                 report.append(f"⚠️ {chain}: לא ירדו קובצי מבצעים"); print(report[-1], flush=True); continue
@@ -234,7 +255,9 @@ def main():
                 report.append(f"⚠️ {chain}: רק {good(allp.values()):.0%} מהמבצעים עם מחיר או שם מוצר — כנראה מבנה קובץ שלא נקרא נכון")
                 print(report[-1], flush=True)
             json.dump({"chain": chain, "updated": TODAY.isoformat(), "p": allp}, open(f"promos/p/{ch}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-            new_files.add(f"promos/p/{ch}.json")
+            new_files.add(f"promos/p/{ch}.json"); fresh.add(ch)
+            for k, cs in codes_of.items():
+                for bc in cs: by_code.setdefault(bc, {}).setdefault(ch, set()).add(k)
             for sid, ids in per_store.items():
                 fn_ = f"promos/s/{fnv(f'{chain}|{sid}')}.json"
                 json.dump({"c": ch, "ids": ids}, open(fn_, "w", encoding="utf-8"), separators=(",", ":"))
@@ -265,6 +288,8 @@ def main():
                 near.append([round(s["lat"], 5), round(s["lon"], 5), s["chain"], s.get("name", ""), s.get("addr", ""), d.get("city", ""), h])
     json.dump({"updated": TODAY.isoformat(), "s": near}, open("promos/stores.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump(sorted(CODES), open("promos/codes.json", "w", encoding="utf-8"), separators=(",", ":"))
+    try: report.append(f"🔗 ברקודים שמחוברים למבצע: {write_codes(by_code, fresh):,}")
+    except Exception as e: report.append(f"⚠️ promos/b: {str(e)[:120]}")
     saved = sum(1 for f in glob.glob("promos/p/*.json") for r in json.load(open(f, encoding="utf-8"))["p"].values() if len(r) > 8 and isinstance(r[8], dict) and "sv" in r[8])
     report.append(f"💸 מבצעים עם חיסכון מהמחיר הרגיל: {saved:,} · ברקודים במבצעים: {len(CODES):,}")
     report.append(f"📍 סניפים עם מבצעים במפה: {len(near)}")
