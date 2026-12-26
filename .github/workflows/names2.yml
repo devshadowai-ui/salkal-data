@@ -32,6 +32,7 @@ jobs:
         run: |
           git fetch -q origin main
           git show origin/main:prices/s.json > prices/s.json
+          git show origin/main:prices/index.json > /tmp/index.json
       - name: chains from the Israeli server
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,6 +41,8 @@ jobs:
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il
       - run: python prices2.py
       - name: small files for the app (per category, per kind, English search)
+        env:
+          INDEX: /tmp/index.json
         run: node web/build.js || echo "::warning::small files kept from last time"
       - run: cp prices/s.json prices2/s.json   # the branch list these prices belong to (same order as the indexes)
       - name: save (branch new-process only)

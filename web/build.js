@@ -3,6 +3,8 @@
 //   prices2/c/<category>-<kind>.json     {v, n, p: the first 48}          <kind> = fnv32 of its name
 //   … .1.json, .2.json                   {p: the next 96 each}
 //   prices2/qe/<n>.json                  the search files for typing in English (as q/ is for Hebrew)
+//   prices2/bc/<n>.json                  {b: {barcode: product number}, r: {product number: its line}}   (scanning a barcode)
+//   prices2/chains.json                  the chains and towns of prices/index.json (main), without the old prices
 // cats.js and en.js are copies of the app's own files (repo salkal-app): copy them here when they change there.
 const fs = require('fs'), path = require('path'), OUT = process.env.OUT || path.join(__dirname, '..', 'prices2');
 const { CATS, CAT_MORE, catOf, kindOf } = new Function(fs.readFileSync(path.join(__dirname, 'cats.js'), 'utf8') + ';return { CATS, CAT_MORE, catOf, kindOf }')();
@@ -22,6 +24,11 @@ for (const k of [...CATS.map(c => c.k), ...CAT_MORE.map(x => x[1])]) {
   names.forEach(n => pages('c/' + k + '-' + fnv32(n), kinds.get(n)));
 }
 console.log('categories: ' + files + ' files'); files = 0;
+{ const by = new Map(rows.map(r => [r[2], r])), bc = Array.from({ length: 512 }, () => ({ b: {}, r: {} })); let n = 0;
+  for (const f of fs.readdirSync(path.join(OUT, 'o'))) for (const [pid, opts] of Object.entries(JSON.parse(fs.readFileSync(path.join(OUT, 'o', f), 'utf8')).p)) { const row = by.get(+pid); if (row) opts.forEach(o => o[2].forEach(v => { if (!/^\d{7,14}$/.test(v)) return; const x = bc[fnv32(v) % 512]; x.b[v] = +pid; x.r[pid] = row; n++; })); }
+  if (n < 20000) throw new Error('barcodes: ' + n); fresh('bc'); bc.forEach((x, k) => put('bc/' + k + '.json', x)); console.log('barcodes: ' + n); files = 0; }
+if (process.env.INDEX) { const x = JSON.parse(fs.readFileSync(process.env.INDEX, 'utf8')), chains = {}; for (const [k, c] of Object.entries(x.chains)) { const { g, x: _, ...rest } = c; chains[k] = rest; }
+  if (Object.keys(chains).length < 10 || !(x.cities || []).length) throw new Error('index.json looks wrong'); put('chains.json', { updated: x.updated, chains, cities: x.cities }); files = 0; }
 // English: the names as the app itself shows them
 try {
   const noop = () => {}, el = { observe: noop, setAttribute: noop, classList: { add: noop }, style: {} };
