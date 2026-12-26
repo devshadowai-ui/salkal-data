@@ -19,7 +19,7 @@ import prices as P          # only its readers/helpers; nothing in it is changed
 import extras
 import autonames      # new barcodes get their name by themselves (names2/auto.json)
 import ownnames       # a proper name from the chain's own text, for what is sold in few chains
-import barnames       # names by barcode (names2/barcodes.json)
+import barnames, lastfix       # names by barcode (names2/barcodes.json)
 
 SHARDS = 512
 OUT = "prices2"
@@ -358,6 +358,7 @@ def main():
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
     shards = defaultdict(dict)
     for vid, pr in PR.items():
+        if lastfix.smoke(VN[vid].most_common(1)[0][0]): continue   # nothing for smoking, by barcode either
         shards[fnv(vid) % SHARDS][vid] = [VN[vid].most_common(1)[0][0], pack_prices(pr)]
     size = 0
     for n, d in shards.items():
