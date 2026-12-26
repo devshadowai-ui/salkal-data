@@ -8,7 +8,7 @@ so the app loads only what a search needs."""
 import json, re
 from collections import Counter, defaultdict
 
-import cats, depts, ownnames, produce
+import cats, depts, lastfix, ownnames, produce
 
 SIZED = re.compile(r"^\d|^לק\"ג$")
 
@@ -180,7 +180,7 @@ def apply(items, PR, weighed, dept_of, NB, wordings):
     for r in rows:                                            # "פיוז טי אפרסק" isn't a fruit
         if r[1] == 0 and r[0] not in green:
             d = produce.dept(r[0], [v for o in opt[r[2]] for v in o[2]]); r[1] = d if d is not None else r[1]
-    d_stats = depts.fix(rows, green); d_stats["new_depts"] = cats.fix(rows, opt)
+    d_stats = depts.fix(rows, green); d_stats["new_depts"] = cats.fix(rows, opt); d_stats["last"] = lastfix.fix(rows)
     # one name, one product
     by, apart = defaultdict(list), 0
     for r in rows: by[r[0]].append(r)
@@ -198,7 +198,7 @@ def apply(items, PR, weighed, dept_of, NB, wordings):
                 if lab == lab and not kg and not SIZED.match(lab) and "יחידה" in [o[0] for o in opt[big[2]]]: lab = "יחידה"
                 one.setdefault((lab, kg), [lab, kg, []])[2].extend(vs)
             opt[big[2]] = sorted(one.values(), key=lambda o: -cnt(o)); big[3] = len(one); big[5] += r[5]; r[2] = None
-    rows = [r for r in rows if r[2] is not None and ("סושי" in r[0] or not ownnames.TOBACCO.search(r[0]))]         # nothing for smoking
+    rows = [r for r in rows if r[2] is not None and ("סושי" in r[0] or not ownnames.TOBACCO.search(r[0])) and not lastfix.smoke(r[0])]         # nothing for smoking
     for p in set(opt) - {r[2] for r in rows}: opt.pop(p)
     rows.sort(key=lambda r: -r[5])
     return rows, opt, {"by_barcode": len(use), "new_products": len(groups), "old_products": len(old), "joined": joined, "greens": len(veg), "greens_ids": len(taken), "hidden": hidden, "cleaned": cleaned, "apart": apart, **d_stats}

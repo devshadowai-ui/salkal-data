@@ -5,7 +5,7 @@ name: התהליך החדש (בדיקה)
 on:
   push:
     branches: [new-process]
-    paths: ["prices2.py", "names2/**", "web/**", ".github/workflows/names2.yml"]
+    paths: ["*.py", "names2/**", "web/**", ".github/workflows/names2.yml"]
   workflow_dispatch: {}
 
 permissions:
