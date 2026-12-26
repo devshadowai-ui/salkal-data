@@ -5,7 +5,7 @@ name: התהליך החדש (בדיקה)
 on:
   push:
     branches: [new-process]
-    paths: ["prices2.py", "names2/**", ".github/workflows/names2.yml"]
+    paths: ["prices2.py", "names2/**", "web/**", ".github/workflows/names2.yml"]
   workflow_dispatch: {}
 
 permissions:
@@ -39,6 +39,8 @@ jobs:
           id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il
       - run: python prices2.py
+      - name: small files for the app (per category, per kind, English search)
+        run: node web/build.js || echo "::warning::small files kept from last time"
       - run: cp prices/s.json prices2/s.json   # the branch list these prices belong to (same order as the indexes)
       - name: save (branch new-process only)
         run: |
