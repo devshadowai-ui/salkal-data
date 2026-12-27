@@ -118,6 +118,7 @@ def main():
     VQ = defaultdict(Counter)       # variant id -> (quantity, unit) as the chains publish them
     VX = defaultdict(Counter)       # variant id -> the maker's own description of the item (a field of the law's files, apart from the till's name)
     VC = defaultdict(lambda: defaultdict(set))   # variant id -> name -> chains that write it
+    VE = defaultdict(Counter)      # the same items: what each chain writes about them (weighed?, maker, quantity, unit) - the proof behind "by weight" and "whose brand"
     VW = defaultdict(lambda: defaultdict(Counter))   # sold without a real barcode: name -> chain -> the chain's own code (the same code in a chain = the same thing)
     VU = defaultdict(Counter)       # size worked out from the price and the price per unit
 
@@ -174,6 +175,7 @@ def main():
                     if mf: VM[vid][mf] += 1
                     if vid.startswith("n:"):
                         if code: VW[vid][chain][code.lstrip("0")] += 1
+                        VE[vid][(chain, int(bool(w)), mf, qty[0], qty[1], per or "")] += 1
                     else:
                         VC[vid][name].add(chain)
                         if qty[0]: VQ[vid][qty] += 1
@@ -421,6 +423,7 @@ def main():
     for n, rs in barnames.search_files(rows).items():
         open(f"{OUT}/q/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": rs}, ensure_ascii=False, separators=(",", ":")))
     json.dump({v: {c: dict(k.most_common(6)) for c, k in m.items()} for v, m in VW.items()}, open(f"{OUT}/codes.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump({v: [[*k, n] for k, n in c.most_common(12)] for v, c in VE.items() if len(PR.get(v, ())) >= 5}, open(f"{OUT}/proof.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if kept is not None: keep.save(kept, alerts, OUT)
     stats = {"v": ver, "kept": keep_stats, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": len(VM), "mf_top": [m for m, _ in MFC.most_common(15)], "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(rows), **nb_stats, **auto_stats,
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
