@@ -19,7 +19,7 @@ import prices as P          # only its readers/helpers; nothing in it is changed
 import extras
 import autonames      # new barcodes get their name by themselves (names2/auto.json)
 import ownnames       # a proper name from the chain's own text, for what is sold in few chains
-import barnames, lastfix       # names by barcode (names2/barcodes.json)
+import barnames, onesize, lastfix       # names by barcode (names2/barcodes.json)
 
 SHARDS = 512
 OUT = "prices2"
@@ -353,6 +353,11 @@ def main():
         print("ownnames failed:", repr(e)[:300], flush=True); auto_stats["own_error"] = repr(e)[:200]
     weighed = {v for v in NB if v in VN and VK[v] * 2 > sum(VN[v].values())}
     rows, options, nb_stats = barnames.apply(items, PR, weighed, lambda v: P.classify(P.tidy(VN[v].most_common(1)[0][0])), NB, lambda v: VN[v])
+    # every size is a product of its own; barcodes stay together only for the very same thing: name, brand, size (Tal, 27 Dec)
+    try:
+        r1, o1, one = onesize.split(rows, options, lambda v: len(PR[v]), lambda o: barnames.cheapest(o, PR), lambda v: VN[v], lambda v: barnames.mid([v], PR), {r[0] for r in rows if r[1] == 0}, lambda vs: len(set().union(*[PR[v] for v in vs])))
+        if len(r1) >= len(rows) and all(len(o) == 1 for o in o1.values()): rows, options = r1, o1; nb_stats["one_size"] = one
+    except Exception as e: print("onesize failed:", repr(e)[:300], flush=True); nb_stats["one_size_error"] = repr(e)[:200]
 
     os.makedirs(f"{OUT}/b", exist_ok=True)
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
