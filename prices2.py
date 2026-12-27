@@ -20,6 +20,7 @@ import extras
 import autonames      # new barcodes get their name by themselves (names2/auto.json)
 import ownnames       # a proper name from the chain's own text, for what is sold in few chains
 import barnames, onesize, lastfix       # names by barcode (names2/barcodes.json)
+import counter        # meat, fish and cheese sold by weight
 import keep           # what left a branch's list for a night isn't forgotten
 
 SHARDS = 512
@@ -117,6 +118,7 @@ def main():
     VQ = defaultdict(Counter)       # variant id -> (quantity, unit) as the chains publish them
     VX = defaultdict(Counter)       # variant id -> the maker's own description of the item (a field of the law's files, apart from the till's name)
     VC = defaultdict(lambda: defaultdict(set))   # variant id -> name -> chains that write it
+    VW = defaultdict(lambda: defaultdict(Counter))   # sold without a real barcode: name -> chain -> the chain's own code (the same code in a chain = the same thing)
     VU = defaultdict(Counter)       # size worked out from the price and the price per unit
 
     def store_items(chain, sid, url):
@@ -151,7 +153,7 @@ def main():
             rows.append((vid, pid, p, name, weighted, (P.ci_text(it, "manufacturername") or P.ci_text(it, "manufacturename") or P.ci_text(it, "manufacturer") or "").strip(),
                          ((P.ci_text(it, "quantity") or "").strip(), (P.ci_text(it, "unitqty") or "").strip()),
                          P.html.unescape(P.ci_text(it, "manufactureritemdescription") or P.ci_text(it, "manufactureitemdescription") or "").strip(),
-                         by_unit(p, P.ci_text(it, "unitofmeasureprice"), P.ci_text(it, "unitofmeasure"))))
+                         by_unit(p, P.ci_text(it, "unitofmeasureprice"), P.ci_text(it, "unitofmeasure")), code))
         return rows
 
     n_files = 0
@@ -167,10 +169,12 @@ def main():
                 if rows is None: continue
                 n_files += 1
                 i = sidx[(chain, int(sid))]
-                for vid, pid, p, name, w, mf, qty, desc, per in rows:
+                for vid, pid, p, name, w, mf, qty, desc, per, code in rows:
                     PR[vid][i] = p; VN[vid][name] += 1
                     if mf: VM[vid][mf] += 1
-                    if not vid.startswith("n:"):
+                    if vid.startswith("n:"):
+                        if code: VW[vid][chain][code.lstrip("0")] += 1
+                    else:
                         VC[vid][name].add(chain)
                         if qty[0]: VQ[vid][qty] += 1
                         if desc and desc != name: VX[vid][desc] += 1
@@ -387,6 +391,12 @@ def main():
         r1, o1, one = onesize.split(rows, options, lambda v: len(PR[v]), lambda o: barnames.cheapest(o, PR), lambda v: VN[v], lambda v: barnames.mid([v], PR), {r[0] for r in rows if r[1] == 0}, lambda vs: len(set().union(*[PR[v] for v in vs])))
         if len(r1) >= len(rows) and all(len(o) == 1 for o in o1.values()): rows, options = r1, o1; nb_stats["one_size"] = one
     except Exception as e: print("onesize failed:", repr(e)[:300], flush=True); nb_stats["one_size_error"] = repr(e)[:200]
+    # the butcher, the fish and the deli counters: no real barcode, so by the words of the name (Tal, 27 Dec)
+    try:
+        import copy
+        r1, o1, cs = counter.apply(copy.deepcopy(rows), copy.deepcopy(options), PR, lambda v: VN[v].most_common(1)[0][0], barnames.cheapest, lambda v: VK[v] * 2 > sum(VN[v].values()))
+        if len(r1) >= len(rows) * .98: rows, options = r1, o1; nb_stats["counter"] = cs
+    except Exception as e: print("counter failed:", repr(e)[:300], flush=True); nb_stats["counter_error"] = repr(e)[:200]
 
     os.makedirs(f"{OUT}/b", exist_ok=True)
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
@@ -410,6 +420,7 @@ def main():
     os.makedirs(f"{OUT}/q", exist_ok=True)                    # the same rows, by the first two letters of their words (what the app loads for a search)
     for n, rs in barnames.search_files(rows).items():
         open(f"{OUT}/q/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": rs}, ensure_ascii=False, separators=(",", ":")))
+    json.dump({v: {c: dict(k.most_common(6)) for c, k in m.items()} for v, m in VW.items()}, open(f"{OUT}/codes.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if kept is not None: keep.save(kept, alerts, OUT)
     stats = {"v": ver, "kept": keep_stats, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": len(VM), "mf_top": [m for m, _ in MFC.most_common(15)], "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(rows), **nb_stats, **auto_stats,
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
