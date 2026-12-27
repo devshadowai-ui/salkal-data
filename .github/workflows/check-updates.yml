@@ -1,0 +1,24 @@
+name: בדיקת קובצי עדכון
+
+# One-time look, from the Israeli server, at the chains' small update files (Price / Promo without "Full"):
+# which chains publish them, how often, how many products. Changes no data.
+on:
+  push:
+    branches: [check-updates]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: [self-hosted, israel]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv ~/salkal-venv
+          . ~/salkal-venv/bin/activate
+          pip install -q -U pip requests lxml il-supermarket-scraper
+          python check_updates.py
+      - run: rm -rf upd
+        if: always()
