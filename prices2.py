@@ -20,8 +20,10 @@ import extras
 import autonames      # new barcodes get their name by themselves (names2/auto.json)
 import ownnames       # a proper name from the chain's own text, for what is sold in few chains
 import barnames, onesize, lastfix       # names by barcode (names2/barcodes.json)
+import leftover       # the rest without a barcode
+import scoop          # pastry, nuts, olives, salads sold by weight
 import counter        # meat, fish and cheese sold by weight
-import keep           # what left a branch's list for a night isn't forgotten
+import keep as guard           # what left a branch's list for a night isn't forgotten
 
 SHARDS = 512
 OUT = "prices2"
@@ -199,7 +201,7 @@ def main():
             return not P.wholesale(raw, P.GDEPT.get(g, -1) if g else -1)
         PR2, VN2 = defaultdict(dict), defaultdict(Counter)
         for v, m in PR.items(): PR2[v] = dict(m)
-        kept, keep_stats, alerts = keep.fill(PR2, VN2, sidx, same, allowed, OUT)
+        kept, keep_stats, alerts = guard.fill(PR2, VN2, sidx, same, allowed, OUT)
         for v, m in PR2.items(): PR[v] = m
         for v, c in VN2.items():
             VN[v].update(c)
@@ -372,7 +374,10 @@ def main():
         auto_stats = {"auto_names": len(auto), "auto_new": len(new), "auto_todo": len(todo)}
     except Exception as e:                                   # names are a bonus: the prices go out also without tonight's new ones
         print("autonames failed:", repr(e)[:300], flush=True); auto_stats = {"auto_error": repr(e)[:200]}
-    NB = {**auto, **NB}
+    # the chains' own words put in order, for barcodes nobody else named (Tal, 27 Dec): the last word cut by the till is left out, never guessed
+    try: plain = json.load(open("names2/plain.json", encoding="utf-8"))
+    except FileNotFoundError: plain = {}
+    NB = {**{v: x for v, x in plain.items() if v in VN and VK[v] * 2 <= sum(VN[v].values())}, **auto, **NB}
     # every other barcode sold in 5+ branches that gets a proper name comes in too (Tal, 25 Dec)
     try:
         ownnames.learn(autonames.E)
@@ -384,6 +389,9 @@ def main():
         for t, d, opts, n in extra:
             q = 8_000_000_000 + fnv(t); items.append([t, d, opts, q, n])
         auto_stats.update(own_names=len(extra), own_unnamed=unnamed)
+        # what still has no name: everything the chains write about it, to be read by hand (Tal, 27 Dec: "check, compare and find what it is")
+        inn = {v for x in items for o in x[2] for v in o[2]}
+        json.dump({v: [e["n"][:8], e["d"][:3], e["m"][:2], e["q"][:2], e["p"], e["b"]] for v, e in ev.items() if v not in inn and e["b"] >= 5}, open(f"{OUT}/unclear.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     except Exception as e:
         print("ownnames failed:", repr(e)[:300], flush=True); auto_stats["own_error"] = repr(e)[:200]
     weighed = {v for v in NB if v in VN and VK[v] * 2 > sum(VN[v].values())}
@@ -399,6 +407,16 @@ def main():
         r1, o1, cs = counter.apply(copy.deepcopy(rows), copy.deepcopy(options), PR, lambda v: VN[v].most_common(1)[0][0], barnames.cheapest, lambda v: VK[v] * 2 > sum(VN[v].values()))
         if len(r1) >= len(rows) * .98: rows, options = r1, o1; nb_stats["counter"] = cs
     except Exception as e: print("counter failed:", repr(e)[:300], flush=True); nb_stats["counter_error"] = repr(e)[:200]
+    # pastry, nuts, sweets, olives and salads sold by weight or baked in the branch (Tal, 27 Dec)
+    try:
+        r1, o1, cs = scoop.apply(copy.deepcopy(rows), copy.deepcopy(options), PR, lambda v: VN[v].most_common(1)[0][0], barnames.cheapest, lambda v: VK[v] * 2 > sum(VN[v].values()))
+        if len(r1) >= len(rows) * .98: rows, options = r1, o1; nb_stats["scoop"] = cs
+    except Exception as e: print("scoop failed:", repr(e)[:300], flush=True); nb_stats["scoop_error"] = repr(e)[:200]
+    # what is still in no product and has no barcode: fresh produce by its name, the rest by the chains' own words (Tal, 27 Dec)
+    try:
+        r1, o1, cs = leftover.apply(copy.deepcopy(rows), copy.deepcopy(options), PR, lambda v: VN[v].most_common(1)[0][0], barnames.cheapest, lambda v: VK[v] * 2 > sum(VN[v].values()))
+        if len(r1) >= len(rows) * .98: rows, options = r1, o1; nb_stats["leftover"] = cs
+    except Exception as e: print("leftover failed:", repr(e)[:300], flush=True); nb_stats["leftover_error"] = repr(e)[:200]
 
     os.makedirs(f"{OUT}/b", exist_ok=True)
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
@@ -424,7 +442,7 @@ def main():
         open(f"{OUT}/q/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": rs}, ensure_ascii=False, separators=(",", ":")))
     json.dump({v: {c: dict(k.most_common(6)) for c, k in m.items()} for v, m in VW.items()}, open(f"{OUT}/codes.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump({v: [[*k, n] for k, n in c.most_common(12)] for v, c in VE.items() if len(PR.get(v, ())) >= 5}, open(f"{OUT}/proof.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    if kept is not None: keep.save(kept, alerts, OUT)
+    if kept is not None: guard.save(kept, alerts, OUT)
     stats = {"v": ver, "kept": keep_stats, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": len(VM), "mf_top": [m for m, _ in MFC.most_common(15)], "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(rows), **nb_stats, **auto_stats,
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)

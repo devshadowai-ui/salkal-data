@@ -186,12 +186,18 @@ def also(name):
 def dept(name): return 1 if CHEESY.match(name) else 3 if DELI.match(name) else 2
 
 
+def typo(name, price):
+    """raw chicken / turkey at 150+ a kilo = the chain's own typing mistake (fresh turkey breast at 279.90): never shown"""
+    return price >= 150 and bool(re.search(r"(?<!\S)(עוף|הודו)(?!\S)", name)) and bool(re.search(r"חזה|שניצל|כנפי|כרע|שוק|ירכ|שלם|טחון", name)) and not re.search(r"מעושן|נקניק|פסטרמ|סלמי|מיובש|יבש|צלוי|בגריל|אווז", name)
+
+
 def apply(rows, options, PR, raw, cheapest, weighed=None):
     """rows / options as barnames.apply returns them. Only ids without a real barcode ("n:...") are moved; prices aren't touched."""
     mid = lambda vs: (lambda p: p[len(p) // 2] if p else 0)(sorted(x for v in vs for x in PR[v].values()))
     got = {}
     for v in PR:
         if not v.startswith("n:") or not PR[v]: continue
+        if typo(raw(v), mid([v])): continue
         t = parse(raw(v))
         if t: got.setdefault(t[0] + (" " + t[1] if t[1] and t[1] not in t[0] else ""), [t[1], []])[1].append(v)
     new, taken = {}, set()
