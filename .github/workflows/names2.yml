@@ -11,6 +11,7 @@ on:
 permissions:
   contents: write
   actions: read
+  issues: write
 
 concurrency:
   group: new-process
@@ -45,6 +46,17 @@ jobs:
           INDEX: /tmp/index.json
         run: node web/build.js || echo "::warning::small files kept from last time"
       - run: cp prices/s.json prices2/s.json   # the branch list these prices belong to (same order as the indexes)
+      - name: tell Tal when a branch or its prices changed too much at once (GitHub e-mails the issue)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s prices2/alerts.txt ]; then
+            t="🔴 סל קל – שינוי חריג בסניפים $(date -u +%F)"
+            { echo "המחירים הקודמים נשמרו, הלקוחות לא נפגעו. מה נמצא:"; echo; sed 's/^/- /' prices2/alerts.txt | head -150; } > /tmp/issue.md
+            n=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=50" --jq "[.[]|select(.title==\"$t\")]|length")
+            [ "${n:-0}" -gt 0 ] || gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$t" -F body=@/tmp/issue.md > /dev/null
+          fi
       - name: save (branch new-process only)
         run: |
           git config user.name "salkal-bot"

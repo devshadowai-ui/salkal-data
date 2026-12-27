@@ -20,6 +20,7 @@ import extras
 import autonames      # new barcodes get their name by themselves (names2/auto.json)
 import ownnames       # a proper name from the chain's own text, for what is sold in few chains
 import barnames, onesize, lastfix       # names by barcode (names2/barcodes.json)
+import keep           # what left a branch's list for a night isn't forgotten
 
 SHARDS = 512
 OUT = "prices2"
@@ -179,6 +180,34 @@ def main():
                         VP[vid] = pid
                         VD[pid][P.classify(P.tidy(name))] += 1
         print(f"{chain}: {len(todo)} branches", flush=True)
+
+    # what a branch sold until now stays when its file didn't come, came cut, or one product fell out of it (Tal, 27 Dec)
+    kept, keep_stats, alerts = None, {}, []
+    try:
+        NBK = {**json.load(open("names2/auto.json", encoding="utf-8")), **json.load(open("names2/barcodes.json", encoding="utf-8"))} if os.path.exists("names2/auto.json") else json.load(open("names2/barcodes.json", encoding="utf-8"))
+        tonight = set(PR)
+        def same(v): return v if v.startswith("n:") else (tuple(NBK[v][:3]) if v in NBK else None)
+        def allowed(v, raw, p):
+            if P.JUNK_RE.search(raw) or v in XB or (v.startswith("n:") and v[2:] in XK): return False
+            g, _ = P.generic_of(raw)
+            return not P.wholesale(raw, P.GDEPT.get(g, -1) if g else -1)
+        PR2, VN2 = defaultdict(dict), defaultdict(Counter)
+        for v, m in PR.items(): PR2[v] = dict(m)
+        kept, keep_stats, alerts = keep.fill(PR2, VN2, sidx, same, allowed, OUT)
+        for v, m in PR2.items(): PR[v] = m
+        for v, c in VN2.items():
+            VN[v].update(c)
+            if v in tonight: continue                     # sold somewhere tonight too: everything else about it is known
+            raw = c.most_common(1)[0][0]
+            for ch in {s["s"][i]["chain"] for i in PR[v]}: VC[v][raw].add(ch)
+            if v.startswith("n:"): VK[v] += sum(c.values())
+            pid = MK.get(v[2:]) if v.startswith("n:") else MB.get(v)
+            if pid is None:
+                g, _ = P.generic_of(raw)
+                if g and P.GDEPT.get(g) == 0: pid = "g:" + g
+            if pid is not None: VP[v] = pid; VD[pid][P.classify(P.tidy(raw))] += 1
+    except Exception as e:
+        print("keep failed:", repr(e)[:300], flush=True); kept, keep_stats = None, {"error": repr(e)[:200]}
 
     # display products and their sizes
     dropped = 0
@@ -381,7 +410,8 @@ def main():
     os.makedirs(f"{OUT}/q", exist_ok=True)                    # the same rows, by the first two letters of their words (what the app loads for a search)
     for n, rs in barnames.search_files(rows).items():
         open(f"{OUT}/q/{n}.json", "w", encoding="utf-8").write(json.dumps({"v": ver, "p": rs}, ensure_ascii=False, separators=(",", ":")))
-    stats = {"v": ver, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": len(VM), "mf_top": [m for m, _ in MFC.most_common(15)], "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(rows), **nb_stats, **auto_stats,
+    if kept is not None: keep.save(kept, alerts, OUT)
+    stats = {"v": ver, "kept": keep_stats, "files": n_files, "outliers_dropped": dropped, "variants": len(PR), "named_variants": len(VP), "mf_vids": len(VM), "mf_top": [m for m, _ in MFC.most_common(15)], "kind_split": vsplit, "brand_split": bsplit, "split": split, "off_dept": off_dept, "items": len(rows), **nb_stats, **auto_stats,
              "items_kb": len(body.encode()) // 1024, "shards_mb": round(size / 1e6, 1), "minutes": round((time.time() - t0) / 60, 1)}
     json.dump(stats, open(f"{OUT}/v.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps(stats, ensure_ascii=False), flush=True)
