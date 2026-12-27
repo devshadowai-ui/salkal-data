@@ -106,7 +106,7 @@ def download(log=print):
             if key: e["SALKAL_KEYS"] = key
             t1 = time.time()
             out = []
-            _run_pass(e, out.append, timeout=900)
+            _run_pass(e, out.append, timeout=2400 if key == "RAMILEVY" else 900)   # Rami Levy: 98 branches, several full files a day each; 15 min brought only half (27 Dec)
             shutil.rmtree(tmp, ignore_errors=True)
             try: prune(folder=stage, log=out.append)
             except Exception as x: out.append(f"  ⚠️ prune: {x}")
