@@ -876,7 +876,7 @@ def main():
                 report.append(f"🗑️ {chain}: {len(stale)} סניפים הוסרו — הרשת לא מעדכנת אותם כבר {min(stale.values())}+ ימים (כנראה נסגרו): " + ", ".join(str(x) for x in sorted(stale)[:30]))
                 print(report[-1], flush=True)
             # a chain that publishes no Stores file (Rami Levy): name / address / town from stores-manual.json (hand-checked), else "סניף N"
-            info_of = lambda sid, chain=chain: stores.get(sid) or {k: v for k, v in MANUAL_STORES.get(f"{chain}|{int(sid)}", {}).items() if k in ("name", "city", "addr")} or {"name": f"סניף {sid}", "city": "", "addr": ""}
+            info_of = lambda sid, chain=chain: stores.get(sid) or {k: v for k, v in MANUAL_STORES.get(f"{chain}|{int(sid)}", {}).items() if k in ("name", "city", "addr") and "name" in MANUAL_STORES[f"{chain}|{int(sid)}"]} or {"name": f"סניף {sid}", "city": "", "addr": ""}
             left_out = [sid for sid in files if brand_of(chain, info_of(sid)["name"]) is None]
             files = {sid: u for sid, u in files.items() if sid not in left_out}      # not a public shop / a hidden brand: not downloaded
             files = dict(list(files.items())[:MAX_STORES])
@@ -923,6 +923,8 @@ def main():
     except Exception as e: print("streets:", e)
     fixed = 0
     for s in stores_all:                     # a town from the name / address when the chain didn't give one
+        v = MANUAL_STORES.get(f"{s['chain']}|{int(s['id'])}", {}) if "id" in s else {}
+        if v.get("city") and "name" not in v: s["city"] = v["city"]       # only the town by hand (the chain left it out, or "ספיר" of the chain's name was taken for a town)
         if not s["city"]: s["city"] = town_in_text(s["name"], clean_addr(s["addr"])) or ""
         else: s["city"] = canon_town(s["city"])
         a2 = fix_addr(s.get("addr", ""), s["city"])

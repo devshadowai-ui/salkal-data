@@ -43,7 +43,7 @@ def main():
     # Google's location (it must be refreshed within 30 days). Branches we already place well are not sent to Google.
     try: manual = json.load(open("stores-manual.json", encoding="utf-8"))
     except Exception: manual = {}
-    fresh = lambda k: k in manual and "lat" not in manual[k]      # name and address by hand, no exact location yet
+    fresh = lambda k: "t" in manual.get(k, {}) and "lat" not in manual[k]      # name and address by hand, no exact location yet
     need = lambda s: s.get("lat") is None or s.get("approx") or "lat" in old.get(f"{s['chain']}|{int(s['id'])}", {}) or fresh(f"{s['chain']}|{int(s['id'])}")
     total = len(stores)
     if os.environ.get("PLACES_ALL") != "1": stores = [s for s in stores if need(s)]   # one-time full comparison: PLACES_ALL=1
