@@ -15,6 +15,8 @@ X: {
 "איזה גודל?":"Which size?",
 "במשקל":"By weight",
 "הכי נפוץ":"Most common",
+"בפיקוח":"Controlled",
+"מחיר בפיקוח המדינה":"Price controlled by the state",
 "לק״ג":"per kg",
 "מ־":"from ",
 "משקל":"Weight",
