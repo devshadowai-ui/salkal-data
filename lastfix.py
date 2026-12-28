@@ -38,7 +38,10 @@ _SMOKE = re.compile("|".join((
     '^פילטר(?:ים|ס)? +(?:ארון|ארוך|קצר|RAW|SLIM|סלים|ספוג|פחם|פארטי|רואו|שש|ל?גי?לגול|AIO|\\d)|^פילטר (?:בודד )?AIO|סטאר פילטרים|פילטרים סטאר|קונוסים לגלגול',
     'סיגרי[הו]|סיגרל|(?:^|\\s)טבק|נרגיל|וייפ|IQOS|TEREA|HEETS|מרלבורו|וינסטון|פרלמנט|(?:^|\\s)קנט(?:\\s|$)|(?:^|\\s)קאמל|ניקוטין|SNUS|MARLBORO|WINSTON|CAMEL|^ל\\.?מ\\.?(?=$|\\s)|^נקסט|פא?ל מא?ל(?=$|\\s)|^מכונת גלגול|לגלגול (?:קצר|ללא)|ניר קצר לגלגול|^קונוס .*RAW|^פילטר גיזה',
 )), re.I)
-smoke = lambda name: bool(_SMOKE.search(name))
+# a deposit, a till code, a carrier bag: not something you put on a list (Tal, 28 Dec)
+_CODE = re.compile(r"פי[קק]?דון|פקדון|פיקדון|בקבוקים? ריק|תו קני|(?<![א-ת])שקית ?(גופי|קופה|שרות|שירות|נשיאה|למכירה)")
+code = lambda name: bool(_CODE.search(name))
+smoke = lambda name: bool(_SMOKE.search(name)) or code(name)
 _SAFE = re.compile(_H % "קפה|מליטה|בריטה|מים")
 
 # (to, what the name says, unless it also says)

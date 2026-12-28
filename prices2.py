@@ -20,6 +20,7 @@ import extras
 import autonames      # new barcodes get their name by themselves (names2/auto.json)
 import ownnames       # a proper name from the chain's own text, for what is sold in few chains
 import barnames, onesize, lastfix       # names by barcode (names2/barcodes.json)
+import link           # a chain's name with no barcode = the same product with one
 import leftover       # the rest without a barcode
 import scoop          # pastry, nuts, olives, salads sold by weight
 import counter        # meat, fish and cheese sold by weight
@@ -375,9 +376,9 @@ def main():
     except Exception as e:                                   # names are a bonus: the prices go out also without tonight's new ones
         print("autonames failed:", repr(e)[:300], flush=True); auto_stats = {"auto_error": repr(e)[:200]}
     # the chains' own words put in order, for barcodes nobody else named (Tal, 27 Dec): the last word cut by the till is left out, never guessed
-    try: plain = json.load(open("names2/plain.json", encoding="utf-8"))
-    except FileNotFoundError: plain = {}
-    NB = {**{v: x for v, x in plain.items() if v in VN and VK[v] * 2 <= sum(VN[v].values())}, **auto, **NB}
+    try: PLAIN = json.load(open("names2/plain.json", encoding="utf-8"))
+    except FileNotFoundError: PLAIN = {}
+    NB = {**{v: x for v, x in PLAIN.items() if v in VN and VK[v] * 2 <= sum(VN[v].values())}, **auto, **NB}
     # every other barcode sold in 5+ branches that gets a proper name comes in too (Tal, 25 Dec)
     try:
         ownnames.learn(autonames.E)
@@ -417,6 +418,11 @@ def main():
         r1, o1, cs = leftover.apply(copy.deepcopy(rows), copy.deepcopy(options), PR, lambda v: VN[v].most_common(1)[0][0], barnames.cheapest, lambda v: VK[v] * 2 > sum(VN[v].values()))
         if len(r1) >= len(rows) * .98: rows, options = r1, o1; nb_stats["leftover"] = cs
     except Exception as e: print("leftover failed:", repr(e)[:300], flush=True); nb_stats["leftover_error"] = repr(e)[:200]
+    # names with no barcode that are a product we already have: their price joins it (Tal, 28 Dec; mostly מחסני השוק)
+    try:
+        r1, o1, cs, _ = link.apply(copy.deepcopy(rows), copy.deepcopy(options), PR, lambda v: [x for x, _ in VN[v].most_common()] or [""], barnames.cheapest, lambda v: VK[v] * 2 > sum(VN[v].values()), None)
+        if len(r1) >= len(rows) * .98: rows, options = r1, o1; nb_stats["link"] = cs
+    except Exception as e: print("link failed:", repr(e)[:300], flush=True); nb_stats["link_error"] = repr(e)[:200]
 
     os.makedirs(f"{OUT}/b", exist_ok=True)
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
