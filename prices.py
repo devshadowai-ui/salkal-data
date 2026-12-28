@@ -274,18 +274,22 @@ try: MANUAL_STORES = json.load(open("stores-manual.json", encoding="utf-8"))
 except FileNotFoundError: MANUAL_STORES = {}
 
 def stores_of(xml):
-    out = {}
+    out, off = {}, getattr(xml, "off", 0)
     if not xml: return out
     for e in ci_all(parse_xml(xml), "store"):
         sid = ci_text(e, "storeid").lstrip("0")
         if not sid: continue
-        out[int(sid)] = {"name": ci_text(e, "storename"), "city": city_name(ci_text(e, "city")) or "", "addr": ci_text(e, "address")}
+        out[int(sid) + off] = {"name": ci_text(e, "storename"), "city": city_name(ci_text(e, "city")) or "", "addr": ci_text(e, "address")}
     return out
 
+def link_info(u):              # (branch id, date) of a price / promo file; the second list of City Market gets its own numbers
+    from extras import id_offset
+    inf = file_info(u.split("/")[-1].split("?")[0]); off = id_offset(u) if inf else 0
+    return (type(inf[0])(int(inf[0]) + off), *inf[1:]) if off else inf
 def latest_by_store(links):
     best = {}
     for u in links:
-        inf = file_info(u.split("/")[-1].split("?")[0])
+        inf = link_info(u)
         if inf and (inf[0] not in best or inf[1] > best[inf[0]][0]): best[inf[0]] = (inf[1], u)
     return {sid: u for sid, (d, u) in best.items()}
 
@@ -298,7 +302,7 @@ STALE_IDS = set()      # (chain, branch id) removed tonight as closed — not br
 def stale_stores(links):
     best = {}
     for u in links:
-        inf = file_info(u.split("/")[-1].split("?")[0])
+        inf = link_info(u)
         if inf and (inf[0] not in best or inf[1] > best[inf[0]]): best[inf[0]] = inf[1]
     def day(d):
         try: return date(int(d[:4]), int(d[4:6]), int(d[6:8]))
@@ -818,7 +822,7 @@ def quality_gate(stores_all, chains, report):
             if back:      # nothing remembers a removal: a branch that publishes again is simply back tonight
                 report.append(f"↩️ {ch}: {len(back)} סניפים חדשים או שחזרו לפרסם — חזרו למערכת: " + ", ".join(map(str, back[:30])))
                 print(report[-1], flush=True)
-            late = [st for st in old if "id" in st and int(st["id"]) not in have and (ch, int(st["id"])) not in STALE_IDS and _days(st.get("ks", today), today) <= 3]
+            late = [st for st in old if "id" in st and int(st["id"]) not in have and int(st["id"]) + 1000 * (ch == "סיטי מרקט") not in (have if ch == "סיטי מרקט" else ()) and (ch, int(st["id"])) not in STALE_IDS and _days(st.get("ks", today), today) <= 3]
             if late:
                 stores_all += late
                 report.append(f"⏳ {ch}: {len(late)} סניפים בלי קובץ הלילה — מוצגים עם המחירים הקודמים (עד 3 ימים)")
