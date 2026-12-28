@@ -22,6 +22,7 @@ import ownnames       # a proper name from the chain's own text, for what is sol
 import barnames, onesize, lastfix       # names by barcode (names2/barcodes.json)
 import link           # a chain's name with no barcode = the same product with one
 import leftover       # the rest without a barcode
+import twins          # one tile where a product stood twice, once with no size
 import scoop          # pastry, nuts, olives, salads sold by weight
 import counter        # meat, fish and cheese sold by weight
 import keep as guard           # what left a branch's list for a night isn't forgotten
@@ -423,6 +424,11 @@ def main():
         r1, o1, cs, _ = link.apply(copy.deepcopy(rows), copy.deepcopy(options), PR, lambda v: [x for x, _ in VN[v].most_common()] or [""], barnames.cheapest, lambda v: VK[v] * 2 > sum(VN[v].values()), None)
         if len(r1) >= len(rows) * .98: rows, options = r1, o1; nb_stats["link"] = cs
     except Exception as e: print("link failed:", repr(e)[:300], flush=True); nb_stats["link_error"] = repr(e)[:200]
+    # the same product once with a size and once without; "רביעייה 120 גרם" = 4×120 (Tal, 28 Dec)
+    try:
+        r1, o1, cs, _ = twins.apply(copy.deepcopy(rows), copy.deepcopy(options), PR, lambda v: [x for x, _ in VN[v].most_common()] or [""], barnames.cheapest)
+        if len(r1) >= len(rows) * .98 and len(r1) == len(o1): rows, options = r1, o1; nb_stats["twins"] = cs
+    except Exception as e: print("twins failed:", repr(e)[:300], flush=True); nb_stats["twins_error"] = repr(e)[:200]
 
     os.makedirs(f"{OUT}/b", exist_ok=True)
     for f in os.listdir(f"{OUT}/b"): os.remove(os.path.join(f"{OUT}/b", f))
