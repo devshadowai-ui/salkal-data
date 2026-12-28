@@ -274,18 +274,22 @@ try: MANUAL_STORES = json.load(open("stores-manual.json", encoding="utf-8"))
 except FileNotFoundError: MANUAL_STORES = {}
 
 def stores_of(xml):
-    out = {}
+    out, off = {}, getattr(xml, "off", 0)
     if not xml: return out
     for e in ci_all(parse_xml(xml), "store"):
         sid = ci_text(e, "storeid").lstrip("0")
         if not sid: continue
-        out[int(sid)] = {"name": ci_text(e, "storename"), "city": city_name(ci_text(e, "city")) or "", "addr": ci_text(e, "address")}
+        out[int(sid) + off] = {"name": ci_text(e, "storename"), "city": city_name(ci_text(e, "city")) or "", "addr": ci_text(e, "address")}
     return out
 
+def link_info(u):              # (branch id, date) of a price / promo file; the second list of City Market gets its own numbers
+    from extras import id_offset
+    inf = file_info(u.split("/")[-1].split("?")[0]); off = id_offset(u) if inf else 0
+    return (type(inf[0])(int(inf[0]) + off), *inf[1:]) if off else inf
 def latest_by_store(links):
     best = {}
     for u in links:
-        inf = file_info(u.split("/")[-1].split("?")[0])
+        inf = link_info(u)
         if inf and (inf[0] not in best or inf[1] > best[inf[0]][0]): best[inf[0]] = (inf[1], u)
     return {sid: u for sid, (d, u) in best.items()}
 
@@ -298,7 +302,7 @@ STALE_IDS = set()      # (chain, branch id) removed tonight as closed — not br
 def stale_stores(links):
     best = {}
     for u in links:
-        inf = file_info(u.split("/")[-1].split("?")[0])
+        inf = link_info(u)
         if inf and (inf[0] not in best or inf[1] > best[inf[0]]): best[inf[0]] = inf[1]
     def day(d):
         try: return date(int(d[:4]), int(d[4:6]), int(d[6:8]))
@@ -636,6 +640,13 @@ def short_addr(a):              # "הנשיא 1 צ.פרדסיה" / "19 אריא�
     m = re.match(r"^(\d+[א-ת]?)\s+([^\d,|]{2,30})", a)
     if m: return " ".join(m.group(2).split()[:3]) + " " + m.group(1)
     return ""
+# a location is believed only when it can be the right one (28 Dec: 54 Rami Levy branches all over the country stood on one branch in Be'er Sheva)
+TOWN_FIX = {"אבן יהודה": [32.2697, 34.8872], "ספיר": None}      # OpenStreetMap's answer for the town itself is wrong
+FAR_KM = 15
+def km_ll(a, b):
+    import math
+    return math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 111.3 * math.cos(math.radians(a[0])))
+def nameless(s): return bool(re.fullmatch(r"סניף \d+", (s.get("name") or "").strip())) and not (s.get("addr") or "").strip()
 def geocode_all(stores, budget_sec=1200):
     try: cache = json.load(open(GEO_FILE, encoding="utf-8"))
     except Exception: cache = {}
@@ -657,6 +668,7 @@ def geocode_all(stores, budget_sec=1200):
         except Exception: state["err"] += 1; return None
         finally: time.sleep(1.1)              # OpenStreetMap's rule: one request a second
         return cache.get(q)
+    town_ll = lambda t: TOWN_FIX[t] if t in TOWN_FIX else look(t)
     for s in stores:
         s.pop("lat", None); s.pop("lon", None); s.pop("approx", None)
         a, town = clean_addr(s["addr"]), s["city"]
@@ -665,21 +677,29 @@ def geocode_all(stores, budget_sec=1200):
             if a: ll = look(f"{a}, {town}")
             sa = short_addr(a) if a else ""
             if not ll and sa and sa != a: ll = look(f"{sa}, {town}")
-            if not ll: ll = look(town); s["approx"] = 1 if ll else 0      # at least the town
+            c = town_ll(town)
+            if ll and (km_ll(ll, c) > FAR_KM if c else town in TOWN_FIX): ll = None      # a street of the same name in another town
+            if not ll: ll = c; s["approx"] = 1 if ll else 0      # at least the town
         if ll: s["lat"], s["lon"] = ll
-    # hand-checked locations (stores-manual.json) for branches the chain publishes no address for
-    for s in stores:
-        v = MANUAL_STORES.get(f"{s['chain']}|{int(s['id'])}") if "id" in s else None
-        if v and "lat" in v: s["lat"], s["lon"], s["approx"] = v["lat"], v["lon"], 0
     # Google's location (places/google.json, from places_check.py) wins while it is at most 30 days old (Google's terms)
     try:
-        g = json.load(open("places/google.json", encoding="utf-8"))
+        g = json.load(open("places/google.json", encoding="utf-8")); same = Counter((k.split("|")[0], v["lat"], v["lon"]) for k, v in g.items() if "lat" in v); dropped = 0
         for s in stores:
             v = g.get(f"{s['chain']}|{int(s['id'])}") if "id" in s else None
+            # not believed: a branch without name and address (Google just picks one of the chain), one place given to several branches, another town
+            if v and v.get("t", "") < MANUAL_STORES.get(f"{s['chain']}|{int(s['id'])}" if "id" in s else "", {}).get("t", ""): continue   # looked up before the branch had a name (stores-manual.json "t")
+            if v and "lat" in v:
+                c = town_ll(s["city"]) if s.get("city") else None
+                if nameless(s) or same[(s["chain"], v["lat"], v["lon"])] > 1 or (c and km_ll((v["lat"], v["lon"]), c) > FAR_KM): dropped += 1; continue
             if v and v.get("t") and today - int(datetime.fromisoformat(v["t"]).replace(tzinfo=timezone.utc).timestamp() // 86400) <= 30:
                 s["lat"], s["lon"], s["approx"] = v["lat"], v["lon"], 0
     except FileNotFoundError: pass
     except Exception as e: print("  ⚠️ places/google.json:", e)
+    else: print(f"  📍 מיקומי Google שלא התקבלו: {dropped}")
+    # hand-checked locations (stores-manual.json) win over everything
+    for s in stores:
+        v = MANUAL_STORES.get(f"{s['chain']}|{int(s['id'])}") if "id" in s else None
+        if v and "lat" in v: s["lat"], s["lon"], s["approx"] = v["lat"], v["lon"], 0
     cache["_miss"] = miss
     json.dump(cache, open(GEO_FILE, "w", encoding="utf-8"), ensure_ascii=False)
     return sum(1 for s in stores if "lat" in s), sum(1 for s in stores if s.get("approx")), state["asked"]
@@ -818,7 +838,7 @@ def quality_gate(stores_all, chains, report):
             if back:      # nothing remembers a removal: a branch that publishes again is simply back tonight
                 report.append(f"↩️ {ch}: {len(back)} סניפים חדשים או שחזרו לפרסם — חזרו למערכת: " + ", ".join(map(str, back[:30])))
                 print(report[-1], flush=True)
-            late = [st for st in old if "id" in st and int(st["id"]) not in have and (ch, int(st["id"])) not in STALE_IDS and _days(st.get("ks", today), today) <= 3]
+            late = [st for st in old if "id" in st and int(st["id"]) not in have and int(st["id"]) + 1000 * (ch == "סיטי מרקט") not in (have if ch == "סיטי מרקט" else ()) and (ch, int(st["id"])) not in STALE_IDS and _days(st.get("ks", today), today) <= 3]
             if late:
                 stores_all += late
                 report.append(f"⏳ {ch}: {len(late)} סניפים בלי קובץ הלילה — מוצגים עם המחירים הקודמים (עד 3 ימים)")

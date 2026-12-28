@@ -24,6 +24,20 @@ def chain_of(name):
         if k in n: return v
     return None
 
+# City Market publishes two separate lists (KiryatGat and Shops), each with its own branch 1, 2, 3…: until 28 Dec they
+# overwrote each other (53 price files, 43 branches; a Holon branch's prices stood under "אשקלון"). Shops ids get +1000.
+ID_OFFSET = {"CITYMARKETSHOPS": 1000}
+def id_offset(path):
+    for part in str(path).replace("\\", "/").split("/")[:-1]:
+        n = part.upper().replace("_", "").replace("-", "").replace(" ", "")
+        for k, v in ID_OFFSET.items():
+            if k in n: return v
+    return 0
+class StoresFile(bytes):          # a Stores file that remembers which list it came from
+    off = 0
+def _read_stores(p):
+    b = StoresFile(open(p, "rb").read()); b.off = id_offset(p); return b
+
 # רץ בתהליך נפרד (עם הגבלת זמן) כדי שתקלה בכלי לא תתקע את כל הריצה
 RUNNER = r'''
 import os, sys, inspect, traceback
@@ -265,7 +279,7 @@ def local_sources():
         elif base.startswith("pricefull"): d["prices"].append(path)
     out = []
     for chain, d in by_chain.items():
-        stores = [open(p, "rb").read() for p in sorted(d["stores"])[-3:]]
+        stores = [_read_stores(p) for p in sorted(d["stores"])[-3:]]
         out.append((chain, stores, ["file:" + p for p in d["prices"]]))
     return out
 

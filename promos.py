@@ -38,10 +38,12 @@ def file_info(name):
     return None
 
 
+from extras import id_offset
 def latest_by_store(links):
     best = {}
     for u in links:
         inf = file_info(u.split("/")[-1].split("?")[0])
+        if inf and id_offset(u): inf = (inf[0] + id_offset(u), inf[1])      # City Market's second list (extras.ID_OFFSET), same as prices.py
         if inf and (inf[0] not in best or inf[1] > best[inf[0]][0]): best[inf[0]] = (inf[1], u)
     return {sid: u for sid, (d, u) in best.items()}
 

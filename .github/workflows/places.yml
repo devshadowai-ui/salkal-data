@@ -11,6 +11,10 @@ on:
         description: "בדיקה חד-פעמית של כל הסניפים (השוואה בין המיקום אצלנו ל-Google)"
         type: boolean
         default: false
+      new:
+        description: "רק סניפים שנוספו ידנית עם שם וכתובת ועדיין בלי מיקום מדויק"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,6 +47,7 @@ jobs:
         run: python places_check.py
         env:
           PLACES_ALL: ${{ inputs.all && '1' || '0' }}
+          PLACES_NEW: ${{ inputs.new && '1' || '0' }}
           GOOGLE_PLACES_KEY: ${{ secrets.GOOGLE_PLACES_KEY }}
       - name: tell Tal (closed branches / wrong locations)
         if: always()

@@ -41,9 +41,15 @@ def main():
     except Exception: old = {}
     # only the branches whose location is missing or approximate (the town's centre), plus the ones that already rely on
     # Google's location (it must be refreshed within 30 days). Branches we already place well are not sent to Google.
-    need = lambda s: s.get("lat") is None or s.get("approx") or "lat" in old.get(f"{s['chain']}|{int(s['id'])}", {})
+    try: manual = json.load(open("stores-manual.json", encoding="utf-8"))
+    except Exception: manual = {}
+    fresh = lambda k: k in manual and "lat" not in manual[k]      # name and address by hand, no exact location yet
+    need = lambda s: s.get("lat") is None or s.get("approx") or "lat" in old.get(f"{s['chain']}|{int(s['id'])}", {}) or fresh(f"{s['chain']}|{int(s['id'])}")
     total = len(stores)
     if os.environ.get("PLACES_ALL") != "1": stores = [s for s in stores if need(s)]   # one-time full comparison: PLACES_ALL=1
+    if os.environ.get("PLACES_NEW") == "1": stores = [s for s in stores if fresh(f"{s['chain']}|{int(s['id'])}")]   # only the ones added by hand
+    # "סניף 31" with no address: Google would just give one of the chain's branches (28 Dec)
+    stores = [s for s in stores if not (re.fullmatch(r"סניף \d+", (s.get("name") or "").strip()) and not (s.get("addr") or "").strip())]
     print(f"סניפים לבדיקה: {len(stores)} מתוך {total} (חסר מיקום / מיקום משוער)")
     out, closed, moved, notfound, signs, errs, asked = {}, [], [], [], [], 0, 0
     sess = requests.Session()

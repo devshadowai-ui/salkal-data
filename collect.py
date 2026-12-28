@@ -169,6 +169,8 @@ def latest_per_store(links):
         inf = file_info(u.split("/")[-1].split("?")[0])
         if not inf: continue
         store, date = inf
+        from extras import id_offset
+        store += id_offset(u)          # City Market's second list has its own branch numbers
         try:
             if datetime.strptime(date[:8], "%Y%m%d").date().toordinal() < cutoff: continue   # קבצים ישנים
         except ValueError: continue
