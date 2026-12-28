@@ -95,6 +95,26 @@ def titled(name, tag):                                       # "חלב 3% תנו
     return f"{name} {tag}".strip()
 
 
+GOOD = re.compile(r"""^(?:\d+(?:\.\d+)?×)?\d+(?:\.\d+)? ?(?:גרם|ק"ג|מ"ל|ליטר|יח'|שקיקים|גלילים|מטר|ס"מ)$""")
+LEAD = re.compile(r"^(\d{1,3})(?! ?ב ?-?\d)(?: ?(?=[א-ת(])|(?=[A-Z]))")
+ROLLS = re.compile(r"^(?:נייר טואלט(?! לח)|מגבו?ת (?:נייר|הפלא))"); WIPES = re.compile(r"^מגבונ")
+
+
+APART = re.compile(r"(?<![A-Za-z])(XXL|XL|L|M|S)(?![A-Za-z])|(?<!\d)(\d\d-\d\d)(?!\d)|(מנטה|גרז)")
+
+
+def tidy(name, lab):
+    """a size must read like a size. Some chains write the whole name there ("6מגבות נייר XPOגליל כפול") and the number before it says how many are in the pack;
+    others call 32 rolls "32 גרם". Anything that can't be read for sure is left out, never guessed (Tal, 28 Dec)"""
+    if ROLLS.match(name) or WIPES.match(name):
+        m = re.match(r"^(\d{1,2}) (גרם|מ\"ל)$", lab)
+        if m and int(m[1]) <= 64: return f"{m[1]} גלילים" if ROLLS.match(name) and m[2] == "גרם" and int(m[1]) > 1 else ""
+    if not SIZED.match(lab) or GOOD.match(lab): return lab
+    m = LEAD.match(lab); n = int(m[1]) if m else 0
+    if not 2 <= n <= 100: return ""
+    return f"{n} גלילים" if ROLLS.match(name) else f"{n} יח'"
+
+
 def split(rows, opt, cnt, cheapest, wordings, price, fresh=(), reach=None):
     """rows / options of barnames.apply() -> the same, one size each"""
     out, new, ids = [], {}, {r[2] for r in rows}; st = Counter()
@@ -136,6 +156,22 @@ def split(rows, opt, cnt, cheapest, wordings, price, fresh=(), reach=None):
         k = (r[0], new[r[2]][0][0], new[r[2]][0][1])
         if SIZED.match(k[1]) and k in by: b = by[k]; new[b[2]][0][2] += new.pop(r[2])[0][2]; b[5] += r[5]; b[9:10] = [cheapest(new[b[2]])]; st["joined"] += 1; continue
         by[k] = r; res.append(r)
+    was, seen = {}, defaultdict(list)                         # after the ids are given, so that nothing changes its id
+    for r in res:
+        o = new[r[2]][0]; t = o[0] if o[1] else tidy(r[0], o[0])
+        if t != o[0]: was[r[2]] = o[0]; o[0] = t; r[4] = t if SIZED.match(t) else ""; st["tidied"] += 1
+        if not o[1]: seen[r[0], o[0]].append(r)
+    for (_, t), rs in seen.items():                           # two that read the same now: what told them apart (L / XL, 36-41) stays; nothing did = one tile
+        if len(rs) < 2 or not SIZED.match(t) or not any(r[2] in was for r in rs): continue
+        by = {}
+        for r in rs:
+            m = APART.search(was.get(r[2], "")) if len({x[1] for x in rs}) == 1 else None; w = next((g for g in m.groups() if g), "") if m else ""
+            w = "גרז'" if w == "גרז" else w
+            if w and w not in r[0].split(): new[r[2]][0][0] = r[4] = f"{t} {w}"
+            k = r[4]
+            if k in by: b = by[k]; new[b[2]][0][2] += new.pop(r[2])[0][2]; b[5] += r[5]; b[9:10] = [cheapest(new[b[2]])]; r[2] = None; st["joined"] += 1
+            else: by[k] = r
+    res = [r for r in res if r[2] is not None]
     if reach:                                                 # in how many BRANCHES it is sold (a branch with two barcodes of it counts once): what is sold everywhere comes first (Tal, 27 Dec)
         for r in res: r[5] = reach(new[r[2]][0][2])
     res.sort(key=lambda r: -r[5]); st["tiles"] = len(res)
