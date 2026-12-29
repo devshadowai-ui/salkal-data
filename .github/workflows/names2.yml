@@ -46,6 +46,8 @@ jobs:
           INDEX: /tmp/index.json
         run: node web/build.js || echo "::warning::small files kept from last time"
       - run: cp prices/s.json prices2/s.json   # the branch list these prices belong to (same order as the indexes)
+      - name: how cheap or dear every branch is (the app's price index)
+        run: python price_index.py || echo "::warning::price index kept from last time"
       - name: tell Tal when a branch or its prices changed too much at once (GitHub e-mails the issue)
         continue-on-error: true
         env:
