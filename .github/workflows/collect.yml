@@ -22,6 +22,8 @@ concurrency:
 jobs:
   # 0) the backup hour runs only if today's update hasn't happened yet
   gate:
+    # only after our own runs: never after a run that came from somebody's copy (fork) of this public repo
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.g.outputs.go }}
@@ -57,7 +59,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # the newest successful run of israel.yml from the last 36 hours (if the server was off, the rest still updates)
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0] | select((now - (.created_at | fromdateiso8601)) < 129600) | .id')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&branch=main&per_page=10" --jq '[.workflow_runs[] | select(.event != "pull_request" and .head_branch == "main" and .head_repository.full_name == "'$GITHUB_REPOSITORY'")][0] | select(. != null) | select((now - (.created_at | fromdateiso8601)) < 129600) | .id')
           if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il; else echo "no recent files from the Israeli server"; fi
       - run: python collect.py
       - run: python prices.py
@@ -75,7 +77,13 @@ jobs:
           [ -f dumps-il/health.json ] && zero=$(python3 -c "import json;h=json.load(open('dumps-il/health.json'));print(' '.join(k for k,v in h['new_price_files'].items() if not v))") || zero=""
           if [ -n "$bad$zero" ]; then
             body=$(printf "עדכון המחירים של %s\n\n%s\n\nרשתות שלא הורידו קבצים בשרת בישראל: %s\n\nהדוח המלא: prices-report.txt" "$(date -u +%F)" "$bad" "${zero:-אין}")
-            gh issue create -R "$GITHUB_REPOSITORY" --title "⚠️ סל קל – בעיה בעדכון המחירים $(date -u +%F)" --body "$body" || true
+            # one open issue per kind: a new night is a comment on it (GitHub e-mails that too), so they don't pile up
+            old=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq '[.[] | select(.title | startswith("⚠️ סל קל – בעיה בעדכון המחירים")) | .number][0] // empty')
+            if [ -n "$old" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$old" -f title="⚠️ סל קל – בעיה בעדכון המחירים $(date -u +%F)" > /dev/null && gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$old/comments" -f body="$body" > /dev/null || true
+            else
+              gh issue create -R "$GITHUB_REPOSITORY" --title "⚠️ סל קל – בעיה בעדכון המחירים $(date -u +%F)" --body "$body" || true
+            fi
           fi
       - name: save
         if: always()
@@ -123,7 +131,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0] | select((now - (.created_at | fromdateiso8601)) < 129600) | .id')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&branch=main&per_page=10" --jq '[.workflow_runs[] | select(.event != "pull_request" and .head_branch == "main" and .head_repository.full_name == "'$GITHUB_REPOSITORY'")][0] | select(. != null) | select((now - (.created_at | fromdateiso8601)) < 129600) | .id')
           if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il; else echo "no recent files from the Israeli server"; fi
       - run: python promos.py
         continue-on-error: true
@@ -139,7 +147,13 @@ jobs:
           bad=$(grep -E "^(❌|⚠️|♻️)" promos-report.txt || true)
           if [ -n "$bad" ]; then
             body=$(printf "עדכון המבצעים של %s\n\n%s\n\nהדוח המלא: promos-report.txt" "$(date -u +%F)" "$bad")
-            gh issue create -R "$GITHUB_REPOSITORY" --title "⚠️ סל קל – בעיה בעדכון המבצעים $(date -u +%F)" --body "$body" || true
+            # one open issue per kind: a new night is a comment on it (GitHub e-mails that too), so they don't pile up
+            old=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq '[.[] | select(.title | startswith("⚠️ סל קל – בעיה בעדכון המבצעים")) | .number][0] // empty')
+            if [ -n "$old" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$old" -f title="⚠️ סל קל – בעיה בעדכון המבצעים $(date -u +%F)" > /dev/null && gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$old/comments" -f body="$body" > /dev/null || true
+            else
+              gh issue create -R "$GITHUB_REPOSITORY" --title "⚠️ סל קל – בעיה בעדכון המבצעים $(date -u +%F)" --body "$body" || true
+            fi
           fi
       - name: save promos
         if: always()

@@ -38,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/israel.yml/runs?status=success&branch=main&per_page=10" --jq '[.workflow_runs[] | select(.event != "pull_request" and .head_branch == "main" and .head_repository.full_name == "'$GITHUB_REPOSITORY'")][0].id')
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n dumps-il -D dumps-il && du -sh dumps-il
       - run: python prices2.py
       - name: small files for the app (per category, per kind, English search)
